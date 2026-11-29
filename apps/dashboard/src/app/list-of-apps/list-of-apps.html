@@ -13,9 +13,18 @@
       <button matButton="tonal" type="button" (click)="appInDb.reload()"><mat-icon>refresh</mat-icon>Reload apps</button>
     </div>
   </div>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-8">
-    @for (app of apps(); track app.name) {
-      <div><app-app-panel [appInfo]="app" [repository]="repoConfig"/></div>
-    }
-  </div>
+  @if (apps().length === 0) {
+    <div class="flex flex-col items-center justify-center gap-4 p-16 text-center">
+      <mat-icon class="!h-16 !w-16 !text-6xl text-gray-400">auto_awesome</mat-icon>
+      <div class="text-3xl font-semibold text-gray-700">No applications yet</div>
+      <div class="max-w-2xl text-xl text-gray-500">Create your first app with the AI editor and start building right away.</div>
+      <a matButton="filled" [routerLink]="linkToGeneratePage()"><mat-icon>add_circle</mat-icon>Create an app with AI</a>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-8">
+      @for (app of apps(); track app.name) {
+        <div><app-app-panel [appInfo]="app" [repository]="repoConfig"/></div>
+      }
+    </div>
+  }
 }

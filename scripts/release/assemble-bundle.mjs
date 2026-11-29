@@ -18,13 +18,15 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const PLUGINS = [
-  { id: 'default-plugin', packagePath: 'plugins/xt-default/package.json' },
   { id: 'intl-plugin', packagePath: 'plugins/xt-intl/package.json' },
   { id: 'web-plugin', packagePath: 'plugins/xt-web/package.json' },
   { id: 'finance-plugin', packagePath: 'plugins/xt-finance/package.json' },
   { id: 'agenda-plugin', packagePath: 'plugins/xt-agenda/package.json' },
-  { id: 'editor-plugin', packagePath: 'plugins/xt-editor/package.json' },
-  { id: 'workflow-plugin', packagePath: 'plugins/xt-workflow/package.json' }
+  { id: 'editor-plugin', packagePath: 'plugins/xt-editor/package.json' }
+];
+
+const APPS = [
+  { id: 'plugin-tester', source: 'plugin-tester', packagePath: 'apps/xt-plugin-tester/package.json' }
 ];
 
 // Longest / most specific first. Replacements keep the bundle deployment-neutral.
@@ -260,13 +262,15 @@ async function isTextFile(target) {
   }
 }
 
-async function scrubTextFiles(root) {
+async function scrubTextFiles(root, { skip = [] } = {}) {
+  const skipped = new Set(skip.map((target) => path.resolve(target)));
   const pending = [root];
   let scrubbed = 0;
   while (pending.length) {
     const current = pending.pop();
     for (const entry of await fs.readdir(current, { withFileTypes: true })) {
       const target = path.join(current, entry.name);
+      if (skipped.has(path.resolve(target))) continue;
       if (entry.isDirectory()) {
         pending.push(target);
       } else if (entry.isFile() && await isTextFile(target)) {
@@ -472,6 +476,10 @@ async function main() {
     const source = await findBuildDir(args.ngXtendDist, plugin.id);
     await copyTree(source, path.join(webRoot, 'apps', plugin.id));
   }
+  for (const app of APPS) {
+    const source = await findBuildDir(args.ngXtendDist, app.source);
+    await copyTree(source, path.join(webRoot, 'apps', app.id));
+  }
 
   const servicesDir = path.join(bundleDir, 'services');
   await fs.mkdir(servicesDir, { recursive: true });
@@ -502,7 +510,7 @@ async function main() {
     )
   ].map((file) => path.relative(bundleDir, file).split(path.sep).join('/'));
 
-  const scrubbedFiles = await scrubTextFiles(bundleDir);
+  const scrubbedFiles = await scrubTextFiles(bundleDir, { skip: defaultConfigs.map((file) => path.join(bundleDir, file)) });
   const baseHrefTargets = [
     { file: path.join(webRoot, 'dashboard', 'index.html'), baseHref: '/', label: 'dashboard' },
     { file: path.join(webRoot, 'apps', 'host', 'index.html'), baseHref: '/apps/host/', label: 'host' },
@@ -510,6 +518,11 @@ async function main() {
       file: path.join(webRoot, 'apps', plugin.id, 'index.html'),
       baseHref: `/apps/${plugin.id}/`,
       label: plugin.id
+    })),
+    ...APPS.map((app) => ({
+      file: path.join(webRoot, 'apps', app.id, 'index.html'),
+      baseHref: `/apps/${app.id}/`,
+      label: app.id
     }))
   ];
   const baseHrefs = await rewriteBaseHrefs(baseHrefTargets);
@@ -520,6 +533,10 @@ async function main() {
   const pluginPackages = {};
   for (const plugin of PLUGINS) {
     pluginPackages[plugin.id] = await readJson(path.join(args.ngXtend, plugin.packagePath));
+  }
+  const appPackages = {};
+  for (const app of APPS) {
+    appPackages[app.id] = await readJson(path.join(args.ngXtend, app.packagePath));
   }
   let projectServicesVersion = args.projectServicesVersion;
   let dataServicesVersion = args.dataServicesVersion;
@@ -560,7 +577,7 @@ async function main() {
       java: process.env.JAVA_VERSION_PIN || '25',
       quarkus: process.env.QUARKUS_VERSION || '3.38.0',
       mongodb: process.env.MONGODB_VERSION_PIN || '7.x',
-      declaredExact: exactDeclaredVersions([dashboardPkg, hostPkg, ...Object.values(pluginPackages)])
+      declaredExact: exactDeclaredVersions([dashboardPkg, hostPkg, ...Object.values(pluginPackages), ...Object.values(appPackages)])
     },
     components: {
       dashboard: { path: 'web/dashboard', version: dashboardPkg.version },
@@ -569,6 +586,11 @@ async function main() {
         id: plugin.id,
         path: `web/apps/${plugin.id}`,
         version: pluginPackages[plugin.id].version
+      })),
+      apps: APPS.map((app) => ({
+        id: app.id,
+        path: `web/apps/${app.id}`,
+        version: appPackages[app.id].version
       })),
       services: {
         'project-services': { path: 'services/project-services.jar', version: projectServicesVersion },

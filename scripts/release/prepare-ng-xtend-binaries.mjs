@@ -23,13 +23,12 @@ const NPM_PACKAGES = [
 
 const APPS = [
   { dir: 'apps/xt-host', project: 'host', output: 'host' },
-  { dir: 'plugins/xt-default', project: 'default-plugin', output: 'default-plugin' },
+  { dir: 'apps/xt-plugin-tester', project: 'plugin-tester', output: 'plugin-tester' },
   { dir: 'plugins/xt-intl', project: 'intl-plugin', output: 'intl-plugin' },
   { dir: 'plugins/xt-web', project: 'web-plugin', output: 'web-plugin' },
   { dir: 'plugins/xt-finance', project: 'finance-plugin', output: 'finance-plugin' },
   { dir: 'plugins/xt-agenda', project: 'agenda-plugin', output: 'agenda-plugin' },
-  { dir: 'plugins/xt-editor', project: 'editor-plugin', output: 'editor-plugin' },
-  { dir: 'plugins/xt-workflow', project: 'workflow-plugin', output: 'workflow-plugin' }
+  { dir: 'plugins/xt-editor', project: 'editor-plugin', output: 'editor-plugin' }
 ];
 
 function parseArgs(argv) {
