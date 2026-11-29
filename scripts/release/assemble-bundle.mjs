@@ -40,7 +40,6 @@ const TEXT_REPLACEMENTS = [
   ['https://dont-code.net/dashboard/', '/'],
   ['https://dont-code.net/assets/', '/assets/'],
   ['https://dont-code.net/project-schema-mistral.json', '/assets/schema/project-schema-mistral.json'],
-  ['https://dont-code.net/schemas/v1/repository-schema.json', ''],
   ['https://test.dont-code.net/demo/documents', ''],
   ['https://test.dont-code.net/demo/project', ''],
   ['https://test.dont-code.net/demo/data', ''],
@@ -70,6 +69,11 @@ const FORBIDDEN_TEXT = [
   [/localhost:(?:420\d|8084)\b/i, 'local development URL'],
   [/mongodb(?:\+srv)?:\/\//i, 'Mongo URI'],
   [/(?:api[_-]?[Kk]ey|secret[_-]?[Kk]ey|client[_-]?[Ss]ecret|access[_-]?[Tt]oken|private[_-]?[Kk]ey)\s*[:=]\s*["'][^"'\s]{8,}["']/, 'credential literal']
+];
+
+// `$schema` values are stable public identifiers used by all installations.
+const ALLOWED_FORBIDDEN_TEXT = [
+  [/"\$schema"\s*:\s*"https:\/\/dont-code\.net\/schemas\/v1\/repository-schema\.json"/g, '"$schema": "allowed-schema"']
 ];
 
 const TEXT_EXTENSIONS = new Set([
@@ -107,7 +111,8 @@ function parseArgs(argv) {
     cli: undefined,
     hostUrlShim: undefined,
     outputDir: undefined,
-    tarball: undefined
+    tarball: undefined,
+    skipTextReplacements: false
   };
   const keys = new Map([
     ['--version', 'version'],
@@ -130,8 +135,12 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--help' || token === '-h') {
-      console.log('Usage: assemble-bundle.mjs --version <version> [options]');
+      console.log('Usage: assemble-bundle.mjs --version <version> [options] [--skip-text-replacements]');
       process.exit(0);
+    }
+    if (token === '--skip-text-replacements') {
+      args.skipTextReplacements = true;
+      continue;
     }
     const key = keys.get(token);
     if (!key) throw new Error(`Unknown argument: ${token}`);
@@ -288,8 +297,12 @@ async function scrubTextFiles(root, { skip = [] } = {}) {
 }
 
 function assertNoForbiddenText(contents, label) {
+  const checked = ALLOWED_FORBIDDEN_TEXT.reduce(
+    (value, [pattern, replacement]) => value.replace(pattern, replacement),
+    contents
+  );
   for (const [pattern, description] of FORBIDDEN_TEXT) {
-    if (pattern.test(contents)) throw new Error(`${label} still contains a ${description}`);
+    if (pattern.test(checked)) throw new Error(`${label} still contains a ${description}`);
   }
 }
 
@@ -512,7 +525,9 @@ async function main() {
     )
   ].map((file) => path.relative(bundleDir, file).split(path.sep).join('/'));
 
-  const scrubbedFiles = await scrubTextFiles(bundleDir, { skip: defaultConfigs.map((file) => path.join(bundleDir, file)) });
+  const scrubbedFiles = args.skipTextReplacements
+    ? 0
+    : await scrubTextFiles(bundleDir, { skip: defaultConfigs.map((file) => path.join(bundleDir, file)) });
   const baseHrefTargets = [
     { file: path.join(webRoot, 'dashboard', 'index.html'), baseHref: '/', label: 'dashboard' },
     { file: path.join(webRoot, 'apps', 'host', 'index.html'), baseHref: '/apps/host/', label: 'host' },
@@ -611,7 +626,7 @@ async function main() {
 
   console.log(`Bundle: ${bundleDir}`);
   console.log(`Checksummed files: ${checksummedFiles}`);
-  console.log(`Scrubbed text files: ${scrubbedFiles}`);
+  console.log(`Scrubbed text files: ${scrubbedFiles}${args.skipTextReplacements ? ' (skipped)' : ''}`);
   console.log(`Base hrefs: ${baseHrefs.length}`);
   console.log(`Default configs: ${defaultConfigs.join(', ')}`);
   if (args.tarball) console.log(`Tarball: ${args.tarball} (sha256 ${tarballChecksum})`);

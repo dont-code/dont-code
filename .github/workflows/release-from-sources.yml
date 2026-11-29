@@ -169,7 +169,8 @@ jobs:
             --cli "$PWD/scripts/release/dont-code" \
             --host-url-shim "$PWD/scripts/release/host-relative-config-urls.js" \
             --output-dir "$PWD/dist/release" \
-            --tarball "$PWD/dist/release/dont-code-$VERSION.tar.gz"
+            --tarball "$PWD/dist/release/dont-code-$VERSION.tar.gz" \
+            --skip-text-replacements
 
       - name: Upload bundle artifact
         uses: actions/upload-artifact@v4
