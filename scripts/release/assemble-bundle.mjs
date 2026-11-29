@@ -307,7 +307,8 @@ function assertNoForbiddenText(contents, label) {
   }
 }
 
-async function assertBundleClean(root) {
+async function assertBundleClean(root, skipTextChecks = false) {
+  if (skipTextChecks) return;
   const pending = [root];
   while (pending.length) {
     const current = pending.pop();
@@ -387,7 +388,7 @@ async function injectHostUrlShim(indexFile, shimFile) {
   return true;
 }
 
-async function neutralizeJar(jarPath) {
+async function neutralizeJar(jarPath, skipTextChecks = false) {
   const extract = spawnSync('unzip', ['-p', jarPath, 'application.properties'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
   if (extract.error) throw extract.error;
   if (extract.status !== 0) throw new Error(`Cannot read application.properties from ${jarPath}`);
@@ -397,7 +398,7 @@ async function neutralizeJar(jarPath) {
     if (/^\s*document-external-url\s*=/.test(line)) return line.replace(/=.*$/, '= ');
     return line;
   }).join('\n');
-  assertNoForbiddenText(neutralized, `${path.basename(jarPath)}:application.properties`);
+  if (!skipTextChecks) assertNoForbiddenText(neutralized, `${path.basename(jarPath)}:application.properties`);
 
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dont-code-jar-'));
   try {
@@ -501,8 +502,8 @@ async function main() {
   await fs.mkdir(servicesDir, { recursive: true });
   await fs.copyFile(args.projectJar, path.join(servicesDir, 'project-services.jar'));
   await fs.copyFile(args.dataJar, path.join(servicesDir, 'data-services.jar'));
-  await neutralizeJar(path.join(servicesDir, 'project-services.jar'));
-  await neutralizeJar(path.join(servicesDir, 'data-services.jar'));
+  await neutralizeJar(path.join(servicesDir, 'project-services.jar'), args.skipTextReplacements);
+  await neutralizeJar(path.join(servicesDir, 'data-services.jar'), args.skipTextReplacements);
 
   const binDir = path.join(bundleDir, 'bin');
   await fs.mkdir(binDir, { recursive: true });
@@ -620,7 +621,7 @@ async function main() {
   };
   await writeJson(path.join(bundleDir, 'manifest.json'), manifest);
 
-  await assertBundleClean(bundleDir);
+  await assertBundleClean(bundleDir, args.skipTextReplacements);
 
   const checksummedFiles = await writeChecksums(bundleDir);
   const tarballChecksum = args.tarball ? await createTarball(bundleDir, args.tarball) : undefined;
@@ -629,6 +630,7 @@ async function main() {
   console.log(`Checksummed files: ${checksummedFiles}`);
   console.log(`Scrubbed text files: ${scrubbedFiles}${args.skipTextReplacements ? ' (skipped)' : ''}`);
   console.log(`Base hrefs: ${baseHrefs.length}`);
+  console.log(`Forbidden-text check: ${args.skipTextReplacements ? 'skipped' : 'passed'}`);
   console.log(`Default configs: ${defaultConfigs.join(', ')}`);
   if (args.tarball) console.log(`Tarball: ${args.tarball} (sha256 ${tarballChecksum})`);
 }
