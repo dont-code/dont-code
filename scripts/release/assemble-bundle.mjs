@@ -71,9 +71,10 @@ const FORBIDDEN_TEXT = [
   [/(?:api[_-]?[Kk]ey|secret[_-]?[Kk]ey|client[_-]?[Ss]ecret|access[_-]?[Tt]oken|private[_-]?[Kk]ey)\s*[:=]\s*["'][^"'\s]{8,}["']/, 'credential literal']
 ];
 
-// `$schema` values are stable public identifiers used by all installations.
+// `$schema` and `$id` values are stable public identifiers used by all installations.
 const ALLOWED_FORBIDDEN_TEXT = [
-  [/"\$schema"\s*:\s*"https:\/\/dont-code\.net\/schemas\/v1\/repository-schema\.json"/g, '"$schema": "allowed-schema"']
+  [/"\$schema"\s*:\s*"https:\/\/dont-code\.net\/schemas\/v1\/repository-schema\.json"/g, '"$schema": "allowed-schema"'],
+  [/"\$id"\s*:\s*"https:\/\/dont-code\.net\/project-schema-mistral\.json"/g, '"$id": "allowed-schema-id"']
 ];
 
 const TEXT_EXTENSIONS = new Set([
