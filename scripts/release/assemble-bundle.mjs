@@ -309,17 +309,19 @@ async function assertBundleClean(root) {
   }
 }
 
-async function rewriteBaseHrefs(targets) {
-  const rewritten = [];
+async function assertBaseHrefs(targets) {
+  const verified = [];
   for (const { file, baseHref, label } of targets) {
     if (!await exists(file)) throw new Error(`Missing index.html for ${label}: ${file}`);
-    const original = await fs.readFile(file, 'utf8');
-    if (!/<base\s+href=/i.test(original)) throw new Error(`No <base href> found in ${file}`);
-    const updated = original.replace(/<base\s+href="[^"]*">/i, `<base href="${baseHref}">`);
-    await fs.writeFile(file, updated, 'utf8');
-    rewritten.push(`${label}: ${baseHref}`);
+    const contents = await fs.readFile(file, 'utf8');
+    const match = contents.match(/<base\s+href="([^"]*)">/i);
+    if (!match) throw new Error(`No <base href> found in ${file}`);
+    if (match[1] !== baseHref) {
+      throw new Error(`Unexpected base href for ${label}: expected ${baseHref}, got ${match[1]} in ${file}`);
+    }
+    verified.push(`${label}: ${baseHref}`);
   }
-  return rewritten;
+  return verified;
 }
 
 function assertRelativeConfigUrl(value, label) {
@@ -525,7 +527,7 @@ async function main() {
       label: app.id
     }))
   ];
-  const baseHrefs = await rewriteBaseHrefs(baseHrefTargets);
+  const baseHrefs = await assertBaseHrefs(baseHrefTargets);
   await injectHostUrlShim(path.join(webRoot, 'apps', 'host', 'index.html'), args.hostUrlShim);
 
   const dashboardPkg = await readJson(path.join(args.repo, 'apps', 'dashboard', 'package.json'));

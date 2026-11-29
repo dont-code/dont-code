@@ -139,11 +139,12 @@ async function build(args) {
     const cwd = path.join(args.ngXtend, app.dir);
     const ng = path.join(cwd, 'node_modules', '.bin', 'ng');
     await fs.access(ng);
+    const baseHref = app.baseHref ?? `/apps/${app.output}/`;
     run(ng, [
       'build', app.project,
       `--configuration=${args.buildConfig}`,
       `--output-path=../../dist/latest/${app.output}`,
-      '--base-href=/'
+      `--base-href=${baseHref}`
     ], { cwd });
   }
 }

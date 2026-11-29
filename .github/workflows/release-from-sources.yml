@@ -147,6 +147,8 @@ jobs:
 
       - name: Build ng-xtend host and plugins
         working-directory: source/ng-xtend
+        env:
+          BASE_HREF: /apps/$APP/
         run: |
           node common/scripts/install-run-rush.js install
           node common/scripts/install-run-rush.js build-deploy-latest
