@@ -29,7 +29,7 @@ export class AppPanel {
   imageUrl(app:AppInfo) {
     if (app.imgUrl != null)
       return this.config.resolveUrl(app.imgUrl) ?? app.imgUrl;
-    const url=this.router.createUrlTree(['assets','app-default-img.jpg'], {relativeTo:null});
+    const url=this.router.createUrlTree(['/assets','app-default-img.jpg'], {relativeTo:null});
      return url.toString();
   }
 

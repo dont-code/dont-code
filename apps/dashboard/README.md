@@ -12,6 +12,23 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Testing without internet access
+
+The `offline` configuration makes the list of apps use a hard-coded local proxy
+instead of the remote project API:
+
+```bash
+npm run start:offline
+```
+
+Then open `http://localhost:4200/`. The proxy is defined in `proxy.offline.mjs`
+and returns a fixed list of sample apps, so no network access is required to
+display the list page. The environment override is set in
+`src/environments/environment.offline.ts`.
+
+Note that other pages (app generation, saving apps) still need their backend
+services; this configuration is only meant to exercise the app list.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

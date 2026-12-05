@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:offline": "ng serve --configuration offline",
     "build": "ng build",
     "build-deploy": "ng build --base-href='https://dont-code.net/dashboard/'",
     "watch": "ng build --watch --configuration development",

@@ -1,6 +1,7 @@
 import {DOCUMENT, inject, Injectable, signal} from '@angular/core';
 import {httpResource} from '@angular/common/http';
 import {RepositoryConfig} from '../../model/repository-config';
+import {environment} from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -10,11 +11,25 @@ export class ConfigService {
   repoName=signal<string|null|undefined>(undefined);
   protected document = inject(DOCUMENT);
 
-  repository = httpResource<RepositoryConfig>(() => {
-    if (this.repoName()) {
-      return 'assets/config/'+this.repoName()+'.json';
-    } else return 'assets/config/default.json'
-  });
+  repository = httpResource<RepositoryConfig>(
+    () => this.repoName()
+      ? 'assets/config/'+this.repoName()+'.json'
+      : 'assets/config/default.json',
+    {
+      parse: (value) => this.applyProjectApiUrlOverride(value as RepositoryConfig)
+    }
+  );
+
+  /**
+   * Applies the build-time project API override, if any. The `offline`
+   * environment uses this to route the list-of-apps request to a local,
+   * hard-coded proxy instead of the remote API.
+   */
+  private applyProjectApiUrlOverride(repository: RepositoryConfig): RepositoryConfig {
+    const override = environment.projectApiUrlOverride;
+    if (override == null || override === '') return repository;
+    return {...repository, projectApiUrl: override};
+  }
 
   updateRepoName(repoName:string|undefined|null):void {
     const oldName = this.repoName();
