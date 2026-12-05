@@ -2,7 +2,6 @@ import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
 import {MatCard, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
 import {AppInfo} from '../model/app-info';
 import {RepositoryConfig} from '../model/repository-config';
-import {Router} from '@angular/router';
 import {ConfigService} from '../shared/config-service/config-service';
 
 @Component({
@@ -20,17 +19,18 @@ import {ConfigService} from '../shared/config-service/config-service';
 })
 export class AppPanel {
 
+  private static readonly DEFAULT_IMAGE = 'assets/app-default-img.jpg';
+
   appInfo = input.required<AppInfo>();
   repository= input.required<RepositoryConfig>();
 
-  router = inject(Router);
   config = inject(ConfigService);
 
-  imageUrl(app:AppInfo) {
-    if (app.imgUrl != null)
-      return this.config.resolveUrl(app.imgUrl) ?? app.imgUrl;
-    const url=this.router.createUrlTree(['/assets','app-default-img.jpg'], {relativeTo:null});
-     return url.toString();
+  imageUrl(app:AppInfo): string {
+    // Keep the asset path relative: resolveUrl() resolves it against the
+    // document base URI, so it stays valid under any deployment subpath.
+    const imageUrl = app.imgUrl || AppPanel.DEFAULT_IMAGE;
+    return this.config.resolveUrl(imageUrl) ?? imageUrl;
   }
 
   calculateHostUrl(app: AppInfo):string|null {

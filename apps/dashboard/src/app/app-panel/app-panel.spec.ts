@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 
 import { AppPanel } from './app-panel';
 
@@ -9,8 +8,7 @@ describe('AppPanel', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AppPanel],
-      providers: [provideRouter([])]
+      imports: [AppPanel]
     })
     .compileComponents();
 
@@ -37,5 +35,21 @@ describe('AppPanel', () => {
 
   it('should build the host url from the repository config', () => {
     expect(component.calculateHostUrl({name: 'My project'})).toBe('https://host.example.com/project=My%20project');
+  });
+
+  it('should resolve the default image against the document base URI', () => {
+    const expected = new URL('assets/app-default-img.jpg', document.baseURI).toString();
+    expect(component.imageUrl({name: 'Demo app'})).toBe(expected);
+  });
+
+  it('should resolve the default image under a deployment subpath', () => {
+    spyOnProperty(document, 'baseURI', 'get').and.returnValue('https://example.com/dashboard/');
+    expect(component.imageUrl({name: 'Demo app'}))
+      .toBe('https://example.com/dashboard/assets/app-default-img.jpg');
+  });
+
+  it('should keep an absolute application image unchanged', () => {
+    expect(component.imageUrl({name: 'Demo app', imgUrl: 'https://cdn.example.com/app.png'}))
+      .toBe('https://cdn.example.com/app.png');
   });
 });
