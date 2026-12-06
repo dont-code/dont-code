@@ -27,13 +27,13 @@ jobs:
         run: | 
           node common/scripts/install-run-rush.js build-deploy-dashboard
           mv ./apps/dashboard/dist/dashboard/browser/index.csr.html ./apps/dashboard/dist/dashboard/browser/index.html
-      - name: Deploy Dashboard to dont-code.net
+      - name: Deploy Dashboard to collinfr.net/dont-code
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:
           username: ${{secrets.DONTCODE_WEBSITE_USER}}
           password: ${{secrets.DONTCODE_WEBSITE_PASSWORD}}
           local_path: './apps/dashboard/dist/dashboard/browser/*'
-          remote_path: '/www/dashboard'
+          remote_path: '/www/dont-code/dashboard'
           server: ${{secrets.DONTCODE_WEBSITE_HOST}}
           port: ${{secrets.DONTCODE_WEBSITE_SSH_PORT}}
           sftp_only: 'true'
