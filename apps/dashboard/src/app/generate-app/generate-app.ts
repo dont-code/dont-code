@@ -22,6 +22,7 @@ import {MatIcon} from '@angular/material/icon';
 import {GenerateAppService} from '../shared/generate-app-service/generate-app-service';
 import {ApplicationModel} from '../model/application';
 import {PreviewApp} from '../preview-app/preview-app';
+import {Subscription} from 'rxjs';
 import {lastValueFrom} from 'rxjs';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {
@@ -69,6 +70,7 @@ export class GenerateApp implements OnInit, OnDestroy {
   protected loadError = signal<string|undefined>(undefined);
 
   protected toDisconnect: Array<number> = [];
+  protected routeSub: Subscription | undefined;
 
   protected latestGeneratedApp = computed<ApplicationModel | undefined>(() => {
     const session = this.dialog.dialogSession();
