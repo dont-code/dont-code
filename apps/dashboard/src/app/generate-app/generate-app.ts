@@ -11,6 +11,7 @@ import {
   ViewChild
 } from '@angular/core';
 import {HttpResourceRef} from '@angular/common/http';
+import {ActivatedRoute} from '@angular/router';
 import {RepositoryConfig} from '../model/repository-config';
 import {ConfigService} from '../shared/config-service/config-service';
 import {MatFormField, MatInput, MatLabel, MatSuffix} from '@angular/material/input';
@@ -28,6 +29,7 @@ import {
   SaveApplicationDialogReturn
 } from '../shared/save-application-dialog/save-application-dialog';
 import {SavedApplicationLink} from '../shared/saved-application-link/saved-application-link';
+import {ProjectService} from '../shared/project-service/project-service';
 
 @Component({
   selector: 'app-generate-app',
@@ -57,10 +59,14 @@ export class GenerateApp implements OnInit, OnDestroy {
   dialog = inject(UserDialogService);
   generator = inject(GenerateAppService);
   matDialog = inject(MatDialog);
+  route = inject(ActivatedRoute);
+  projectService = inject(ProjectService);
 
   protected currentQuestion: string = "I'd like to have an application for ...";
   protected isWaitingForAnswer = false;
   protected saveStatus = signal<SaveApplicationDialogReturn|undefined> (undefined);
+  protected baseApp = signal<ApplicationModel|undefined>(undefined);
+  protected loadError = signal<string|undefined>(undefined);
 
   protected toDisconnect: Array<number> = [];
 
@@ -72,7 +78,7 @@ export class GenerateApp implements OnInit, OnDestroy {
         return item.model;
       }
     }
-    return;
+    return this.baseApp();
   });
 
   constructor() {
@@ -99,6 +105,35 @@ export class GenerateApp implements OnInit, OnDestroy {
         this.dialog.addError(err);
       })
     );
+    this.routeSub = this.route.paramMap.subscribe(params => {
+      const projectName = params.get('projectName');
+      if (projectName) {
+        this.loadProjectForEdit(projectName);
+      } else {
+        this.baseApp.set(undefined);
+        this.loadError.set(undefined);
+      }
+    });
+  }
+
+  private async loadProjectForEdit(projectName: string): Promise<void> {
+    try {
+      this.loadError.set(undefined);
+      const loaded = await this.projectService.loadProject(projectName);
+      if (loaded) {
+        this.baseApp.set(loaded);
+        this.currentQuestion = `I want to modify "${loaded.name}" ...`;
+        this.dialog.addQuestion(`Edit existing app: ${loaded.name}`);
+        this.dialog.addAnswer(JSON.stringify({
+          response: `Loaded "${loaded.name}". Tell me what changes you want to make.`,
+          model: loaded
+        }));
+      } else {
+        this.loadError.set(`Could not load project "${projectName}".`);
+      }
+    } catch (e: any) {
+      this.loadError.set(typeof e === 'string' ? e : (e?.message ?? 'Failed to load project'));
+    }
   }
 
   addQuestion() {
@@ -159,5 +194,6 @@ export class GenerateApp implements OnInit, OnDestroy {
     for (const toRemove of this.toDisconnect) {
       this.generator.removeReceiver(toRemove);
     }
+    this.routeSub?.unsubscribe();
   }
 }

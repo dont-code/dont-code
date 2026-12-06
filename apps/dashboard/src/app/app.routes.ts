@@ -11,5 +11,8 @@ export const routes: Routes = [
   },{
     path:'generate',
     component: GenerateApp
+  },{
+    path:'generate/:projectName',
+    component: GenerateApp
   }
 ];

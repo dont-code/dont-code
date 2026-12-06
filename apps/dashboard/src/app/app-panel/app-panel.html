@@ -5,4 +5,7 @@
     <mat-card-subtitle>{{app.description}}</mat-card-subtitle>
   </mat-card-header>
   <a [href]="calculateHostUrl(app)"> <img mat-card-image [src]="imageUrl(app)" /></a>
+  <mat-card-actions>
+    <a matButton="tonal" [routerLink]="['/generate', app.name]"><mat-icon>edit</mat-icon>Edit with AI</a>
+  </mat-card-actions>
 </mat-card>

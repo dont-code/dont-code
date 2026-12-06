@@ -1,8 +1,10 @@
 import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
-import {MatCard, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
+import {MatCard, MatCardActions, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
+import {MatButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
 import {AppInfo} from '../model/app-info';
 import {RepositoryConfig} from '../model/repository-config';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {ConfigService} from '../shared/config-service/config-service';
 
 @Component({
@@ -12,7 +14,11 @@ import {ConfigService} from '../shared/config-service/config-service';
     MatCardHeader,
     MatCardTitle,
     MatCardSubtitle,
-    MatCardImage
+    MatCardImage,
+    MatCardActions,
+    MatButton,
+    MatIcon,
+    RouterLink
   ],
   templateUrl: './app-panel.html',
   styleUrl: './app-panel.css',

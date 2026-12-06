@@ -16,6 +16,14 @@ export class ProjectService {
   protected currentProject: DontCodeProject | null = null;
   config = inject(ConfigService);
 
+  async loadProject(prjName: string): Promise<DontCodeProject | null> {
+    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
+    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const loaded = await lastValueFrom(this.httpClient.get<DontCodeProject>(prjApiUrl + '/' + encodeURIComponent(prjName), {responseType: 'json'}));
+    this.currentProject = loaded ?? null;
+    return this.currentProject;
+  }
+
   async saveProjectDefinition(prjName: string, application:ApplicationModel|null): Promise<void> {
     const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
     if (prjApiUrl == null) return Promise.reject('No project API url defined.');
@@ -31,14 +39,14 @@ export class ProjectService {
         generatedApp.content.creation.sharing={with:'Dont-code users'};
       }
       try {
-        if (this.currentProject?._id != null) {
+        if (this.currentProject?._id != null && this.currentProject?.name === prjName) {
           this.currentProject = {...generatedApp, _id:this.currentProject._id, lastUpdated:new Date()};
-          await lastValueFrom(this.httpClient.put(prjApiUrl + '/' + prjName, this.currentProject, {responseType: 'json'}));
+          await lastValueFrom(this.httpClient.put(prjApiUrl + '/' + encodeURIComponent(prjName), this.currentProject, {responseType: 'json'}));
         }else {
           this.currentProject = {...generatedApp, lastUpdated:new Date()};
           await lastValueFrom(this.httpClient.post(prjApiUrl, this.currentProject, {responseType: 'json'})).then(
             (response: any) => {
-              this.currentProject!._id = response._id;
+              this.currentProject!._id = response?._id ?? this.currentProject?._id;
             });
         }
 
