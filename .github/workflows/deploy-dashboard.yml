@@ -36,6 +36,12 @@ jobs:
         run: | 
           node common/scripts/install-run-rush.js build-deploy-dashboard
           mv ./apps/dashboard/dist/dashboard/browser/index.csr.html ./apps/dashboard/dist/dashboard/browser/index.html
+      - name: Ensure remote dashboard directory exists
+        run: |
+          TARGET="${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'dont-code-next') && 'dont-code-next' || 'dont-code' }}"
+          REMOTE_DIR="/www/${TARGET}/dashboard"
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
+          sshpass -p "${{ secrets.DONTCODE_WEBSITE_PASSWORD }}" ssh -o StrictHostKeyChecking=no -p "${{ secrets.DONTCODE_WEBSITE_SSH_PORT }}" "${{ secrets.DONTCODE_WEBSITE_USER }}@${{ secrets.DONTCODE_WEBSITE_HOST }}" "mkdir -p \"${REMOTE_DIR}\""
       - name: Deploy Dashboard to collinfr.net/${{ github.event_name == 'workflow_dispatch' && inputs.target || 'dont-code' }}
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:
