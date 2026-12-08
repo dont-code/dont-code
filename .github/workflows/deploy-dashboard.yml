@@ -52,6 +52,6 @@ jobs:
           ssh_passphrase: ${{secrets.COLLINFR_DEPLOY_PASSPHRASE}}
           local_path: './apps/dashboard/dist/dashboard/browser/*'
           remote_path:  '/home/yunohost.app/${{env.app_id}}/web/dashboard'
-          server: ${{variables.COLLINFR_HOST}}
+          server: ${{secrets.COLLINFR_HOST}}
           port: ${{secrets.COLLINFR_DEPLOY_PORT}}
           sftp_only: 'true'
