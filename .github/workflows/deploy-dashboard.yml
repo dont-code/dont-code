@@ -2,14 +2,10 @@ name: Deploy Apps Dashboard
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: 'Deployment target (YunoHost subpath)'
+      next:
+        description: 'Is it a dev / next deployment ?'
         required: true
-        default: 'dont-code'
-        type: choice
-        options:
-          - dont-code
-          - dont-code-next
+        type: boolean
 
   push:
     branches: [ "main" ]
@@ -17,6 +13,11 @@ on:
       - 'apps/dashboard/**'
 jobs:
   build:
+    env:
+      # YunoHost app ids behind the sub-paths above (the __N suffixes come from
+      # repeated installs; check with `yunohost app list` if they ever change).
+      app_id: ${{ inputs.next == true && 'dont-code__4' || 'dont-code__2' }}
+
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,13 +43,15 @@ jobs:
           REMOTE_DIR="/www/${TARGET}/dashboard"
           sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
           sshpass -p "${{ secrets.DONTCODE_WEBSITE_PASSWORD }}" ssh -o StrictHostKeyChecking=no -p "${{ secrets.DONTCODE_WEBSITE_SSH_PORT }}" "${{ secrets.DONTCODE_WEBSITE_USER }}@${{ secrets.DONTCODE_WEBSITE_HOST }}" "mkdir -p \"${REMOTE_DIR}\""
-      - name: Deploy Dashboard to collinfr.net/${{ github.event_name == 'workflow_dispatch' && inputs.target || 'dont-code' }}
+      - name: Deploy Dashboard to collinfr.net ${{env.app_id}}
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         with:
-          username: ${{secrets.DONTCODE_WEBSITE_USER}}
-          password: ${{secrets.DONTCODE_WEBSITE_PASSWORD}}
+          username: ${{env.app_id}}
+          ssh_private_key: ${{secrets.COLLINFR_DEPLOY_PRIVATE_KEY}}
+          ssh_passphrase: ${{secrets.COLLINFR_DEPLOY_PASSPHRASE}}
           local_path: './apps/dashboard/dist/dashboard/browser/*'
-          remote_path: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'dont-code-next') && '/www/dont-code-next/dashboard' || '/www/dont-code/dashboard' }}
-          server: ${{secrets.DONTCODE_WEBSITE_HOST}}
-          port: ${{secrets.DONTCODE_WEBSITE_SSH_PORT}}
+          remote_path:  '/home/yunohost.app/${{env.app_id}}/web/dashboard'
+          server: ${{variables.COLLINFR_HOST}}
+          port: ${{secrets.COLLINFR_DEPLOY_PORT}}
           sftp_only: 'true'
