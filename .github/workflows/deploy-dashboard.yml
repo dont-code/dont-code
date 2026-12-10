@@ -38,14 +38,13 @@ jobs:
           node common/scripts/install-run-rush.js build-deploy-dashboard
           mv ./apps/dashboard/dist/dashboard/browser/index.csr.html ./apps/dashboard/dist/dashboard/browser/index.html
       - name: Deploy Dashboard to collinfr.net ${{env.app_id}}
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: appleboy/scp-action@master
         with:
+          host: ${{secrets.COLLINFR_DEPLOY_HOST}}
           username: ${{env.app_id}}
-          ssh_private_key: ${{secrets.COLLINFR_DEPLOY_PRIVATE_KEY}}
-          ssh_passphrase: ${{secrets.COLLINFR_DEPLOY_PASSPHRASE}}
-          local_path: './apps/dashboard/dist/dashboard/browser/*'
-          remote_path:  '/home/yunohost.app/${{env.app_id}}/web/dashboard'
-          server: ${{secrets.COLLINFR_DEPLOY_HOST}}
-          port: ${{secrets.COLLINFR_DEPLOY_PORT}}
-          sftp_only: 'true'
+          key: ${{ secrets.COLLINFR_DEPLOY_PRIVATE_KEY }}
+          passphrase: ${{ secrets.COLLINFR_DEPLOY_PASSPHRASE }}
+          source: './apps/dashboard/dist/dashboard/browser/*'
+          target: '/home/yunohost.app/${{env.app_id}}/web/dashboard'
+          strip_components: 1
