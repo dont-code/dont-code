@@ -41,7 +41,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' }}
         uses: appleboy/scp-action@master
         with:
-          host: ${{secrets.COLLINFR_DEPLOY_HOST}}
+          host: ${{vars.COLLINFR_DEPLOY_HOST}}
           username: ${{env.app_id}}
           key: ${{ secrets.COLLINFR_DEPLOY_PRIVATE_KEY }}
           passphrase: ${{ secrets.COLLINFR_DEPLOY_PASSPHRASE }}
