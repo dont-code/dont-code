@@ -42,6 +42,7 @@ jobs:
         uses: appleboy/scp-action@master
         with:
           host: ${{vars.COLLINFR_DEPLOY_HOST}}
+          port: ${{secrets.COLLINFR_DEPLOY_PORT}}
           username: ${{env.app_id}}
           key: ${{ secrets.COLLINFR_DEPLOY_PRIVATE_KEY }}
           passphrase: ${{ secrets.COLLINFR_DEPLOY_PASSPHRASE }}
