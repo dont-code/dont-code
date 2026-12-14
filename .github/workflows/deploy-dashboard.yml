@@ -48,4 +48,4 @@ jobs:
           passphrase: ${{ secrets.COLLINFR_DEPLOY_PASSPHRASE }}
           source: './apps/dashboard/dist/dashboard/browser/*'
           target: '/home/yunohost.app/${{env.app_id}}/web/dashboard'
-          strip_components: 1
+          strip_components: 5
