@@ -110,6 +110,7 @@ export class GenerateApp implements OnInit, OnDestroy {
     const stateModel = (history.state as any)?.model as ApplicationModel | undefined;
     if (stateModel && (stateModel as any).content) {
       this.baseApp.set(stateModel);
+      (this.projectService as any).currentProject = stateModel;
       const v = (stateModel as any).version;
       this.currentQuestion = v != null ? `I want to modify "${stateModel.name}" (version ${v}) ...` : `I want to modify "${stateModel.name}" ...`;
       this.dialog.addQuestion(`Edit app: ${stateModel.name}${v != null ? ` (version ${v})` : ''}`);
