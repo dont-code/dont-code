@@ -44,10 +44,13 @@ jobs:
       - name: Rush Install
         run: node common/scripts/install-run-rush.js install
       - name: Rush rebuild
-        run: | 
+        run: |
+          set -e
           node common/scripts/install-run-rush.js build-deploy-dashboard
           mv ./apps/dashboard/dist/dashboard/browser/index.csr.html ./apps/dashboard/dist/dashboard/browser/index.html
-          sed -i -E "s#<base href=\"[^\"]*\"[^>]*>#<base href=\"/${{env.url_path}}/">#" ./apps/dashboard/dist/dashboard/browser/index.html
+          sed -i -E "s#<base href=\"[^\"]*\"[^>]*>#<base href=\"/${URL_PATH}/\">#" ./apps/dashboard/dist/dashboard/browser/index.html
+        env:
+          URL_PATH: ${{ env.url_path }}
       - name: Deploy Dashboard to collinfr.net ${{env.app_id}}
         if: ${{ github.event_name == 'workflow_dispatch' }}
         uses: appleboy/scp-action@master
