@@ -6,7 +6,7 @@
   </mat-card-header>
   <div class="app-image-wrap">
     <a [href]="calculateHostUrl(app)"> <img mat-card-image [src]="imageUrl(app)" /></a>
-    <a mat-icon-button class="app-edit-btn" [routerLink]="['/generate', app.name]" aria-label="Edit with AI">
+    <a mat-icon-button class="app-edit-btn" [routerLink]="['/maintain', app.name]" aria-label="Manage app versions">
       <mat-icon>edit</mat-icon>
     </a>
   </div>

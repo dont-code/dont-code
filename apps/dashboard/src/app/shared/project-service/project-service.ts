@@ -24,6 +24,21 @@ export class ProjectService {
     return this.currentProject;
   }
 
+  async listVersions(prjName: string): Promise<DontCodeProject[]> {
+    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
+    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const list = await lastValueFrom(this.httpClient.get<DontCodeProject[]>(prjApiUrl + '/' + encodeURIComponent(prjName) + '/versions', {responseType: 'json'}));
+    return list ?? [];
+  }
+
+  async activateVersion(prjName: string, version: number): Promise<DontCodeProject> {
+    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
+    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const activated = await lastValueFrom(this.httpClient.put<DontCodeProject>(prjApiUrl + '/' + encodeURIComponent(prjName) + '/versions/' + version + '/activate', null, {responseType: 'json'}));
+    this.currentProject = activated ?? null;
+    return activated as DontCodeProject;
+  }
+
   async saveProjectDefinition(prjName: string, application:ApplicationModel|null): Promise<void> {
     const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
     if (prjApiUrl == null) return Promise.reject('No project API url defined.');
@@ -71,8 +86,11 @@ export class ProjectService {
 
 }
 
-type DontCodeProject = ApplicationModel&{
+export type DontCodeProject = ApplicationModel&{
   _id?: string;
-  lastUpdated: Date | undefined;
+  lastUpdated?: Date | string;
   imgUrl?:string;
+  projectId?: string;
+  version?: number;
+  active?: boolean;
 }
