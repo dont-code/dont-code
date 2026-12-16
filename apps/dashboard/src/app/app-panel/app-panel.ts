@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
-import {MatCard, MatCardActions, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
-import {MatButton} from '@angular/material/button';
+import {MatCard, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
+import {MatIconButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {AppInfo} from '../model/app-info';
 import {RepositoryConfig} from '../model/repository-config';
@@ -15,8 +15,7 @@ import {ConfigService} from '../shared/config-service/config-service';
     MatCardTitle,
     MatCardSubtitle,
     MatCardImage,
-    MatCardActions,
-    MatButton,
+    MatIconButton,
     MatIcon,
     RouterLink
   ],
