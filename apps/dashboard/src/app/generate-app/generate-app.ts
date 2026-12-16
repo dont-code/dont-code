@@ -175,13 +175,14 @@ export class GenerateApp implements OnInit, OnDestroy {
     if (generatedApp == null) {
       this.saveStatus.set( {outcome: 'error', error: "No application to save."});
     } else {
-
+      const base = this.baseApp();
+      const suggestedName = (base?.name && this.route.snapshot.paramMap.get('projectName')) ? base.name : (generatedApp.name ?? '');
       const dialogRef = this.matDialog.open(SaveApplicationDialog, {
         width: '32rem',
         disableClose: false,
         panelClass: 'save-application-dialog-panel',
         data: {
-          applicationName: generatedApp.name ?? '',
+          applicationName: suggestedName,
           applicationDefinition: generatedApp
         }
       });
