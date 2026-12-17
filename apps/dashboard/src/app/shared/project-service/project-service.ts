@@ -16,32 +16,37 @@ export class ProjectService {
   protected currentProject: DontCodeProject | null = null;
   config = inject(ConfigService);
 
+  private async getProjectApiUrl(): Promise<string> {
+    const repo = await this.config.ensureLoaded();
+    const prjApiUrl = this.config.resolveUrl(repo.projectApiUrl);
+    if (prjApiUrl == null) {
+      throw new Error('No project API url defined.');
+    }
+    return prjApiUrl;
+  }
+
   async loadProject(prjName: string): Promise<DontCodeProject | null> {
-    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
-    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const prjApiUrl = await this.getProjectApiUrl();
     const loaded = await lastValueFrom(this.httpClient.get<DontCodeProject>(prjApiUrl + '/' + encodeURIComponent(prjName), {responseType: 'json'}));
     this.currentProject = loaded ?? null;
     return this.currentProject;
   }
 
   async listVersions(prjName: string): Promise<DontCodeProject[]> {
-    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
-    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const prjApiUrl = await this.getProjectApiUrl();
     const list = await lastValueFrom(this.httpClient.get<DontCodeProject[]>(prjApiUrl + '/' + encodeURIComponent(prjName) + '/versions', {responseType: 'json'}));
     return list ?? [];
   }
 
   async activateVersion(prjName: string, version: number): Promise<DontCodeProject> {
-    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
-    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const prjApiUrl = await this.getProjectApiUrl();
     const activated = await lastValueFrom(this.httpClient.put<DontCodeProject>(prjApiUrl + '/' + encodeURIComponent(prjName) + '/versions/' + version + '/activate', null, {responseType: 'json'}));
     this.currentProject = activated ?? null;
     return activated as DontCodeProject;
   }
 
   async saveProjectDefinition(prjName: string, application:ApplicationModel|null): Promise<void> {
-    const prjApiUrl = this.config.resolveUrl(this.config.repository.value()?.projectApiUrl);
-    if (prjApiUrl == null) return Promise.reject('No project API url defined.');
+    const prjApiUrl = await this.getProjectApiUrl();
     const generatedApp = application;
 
     if (generatedApp == null) {

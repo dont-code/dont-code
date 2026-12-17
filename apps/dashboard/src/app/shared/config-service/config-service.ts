@@ -1,5 +1,7 @@
 import {DOCUMENT, inject, Injectable, signal} from '@angular/core';
 import {httpResource} from '@angular/common/http';
+import {firstValueFrom, filter, timeout} from 'rxjs';
+import {toObservable} from '@angular/core/rxjs-interop';
 import {RepositoryConfig} from '../../model/repository-config';
 
 @Injectable({
@@ -20,7 +22,34 @@ export class ConfigService {
     const oldName = this.repoName();
     if (((oldName!=null) || (repoName!=null)) && (oldName != repoName)) {
       this.repoName.set(repoName);
+    } else if (oldName === undefined && repoName != null) {
+      this.repoName.set(repoName);
+    } else if (oldName === undefined && repoName == null) {
+      this.repoName.set('default');
     }
+  }
+
+  async ensureLoaded(): Promise<RepositoryConfig> {
+    if (this.repository.hasValue()) {
+      return this.repository.value()!;
+    }
+    if (this.repository.error()) {
+      throw new Error('Failed to load dashboard config.');
+    }
+    await firstValueFrom(
+      toObservable(this.repository.hasValue).pipe(
+        filter((v) => v === true || this.repository.error() != null),
+        timeout(15000),
+      ),
+    );
+    if (this.repository.error()) {
+      throw new Error('Failed to load dashboard config.');
+    }
+    const val = this.repository.value();
+    if (!val) {
+      throw new Error('Failed to load dashboard config.');
+    }
+    return val;
   }
 
   resolveUrl(url: string | null | undefined): string | null {
