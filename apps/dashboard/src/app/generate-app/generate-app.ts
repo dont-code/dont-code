@@ -11,6 +11,7 @@ import {
   ViewChild
 } from '@angular/core';
 import {HttpResourceRef} from '@angular/common/http';
+import {ActivatedRoute} from '@angular/router';
 import {RepositoryConfig} from '../model/repository-config';
 import {ConfigService} from '../shared/config-service/config-service';
 import {MatFormField, MatInput, MatLabel, MatSuffix} from '@angular/material/input';
@@ -21,6 +22,7 @@ import {MatIcon} from '@angular/material/icon';
 import {GenerateAppService} from '../shared/generate-app-service/generate-app-service';
 import {ApplicationModel} from '../model/application';
 import {PreviewApp} from '../preview-app/preview-app';
+import {Subscription} from 'rxjs';
 import {lastValueFrom} from 'rxjs';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {
@@ -28,6 +30,7 @@ import {
   SaveApplicationDialogReturn
 } from '../shared/save-application-dialog/save-application-dialog';
 import {SavedApplicationLink} from '../shared/saved-application-link/saved-application-link';
+import {ProjectService} from '../shared/project-service/project-service';
 
 @Component({
   selector: 'app-generate-app',
@@ -57,12 +60,17 @@ export class GenerateApp implements OnInit, OnDestroy {
   dialog = inject(UserDialogService);
   generator = inject(GenerateAppService);
   matDialog = inject(MatDialog);
+  route = inject(ActivatedRoute);
+  projectService = inject(ProjectService);
 
   protected currentQuestion: string = "I'd like to have an application for ...";
   protected isWaitingForAnswer = false;
   protected saveStatus = signal<SaveApplicationDialogReturn|undefined> (undefined);
+  protected baseApp = signal<ApplicationModel|undefined>(undefined);
+  protected loadError = signal<string|undefined>(undefined);
 
   protected toDisconnect: Array<number> = [];
+  protected routeSub: Subscription | undefined;
 
   protected latestGeneratedApp = computed<ApplicationModel | undefined>(() => {
     const session = this.dialog.dialogSession();
@@ -72,7 +80,7 @@ export class GenerateApp implements OnInit, OnDestroy {
         return item.model;
       }
     }
-    return;
+    return this.baseApp();
   });
 
   constructor() {
@@ -99,6 +107,48 @@ export class GenerateApp implements OnInit, OnDestroy {
         this.dialog.addError(err);
       })
     );
+    const stateModel = (history.state as any)?.model as ApplicationModel | undefined;
+    if (stateModel && (stateModel as any).content) {
+      this.baseApp.set(stateModel);
+      (this.projectService as any).currentProject = stateModel;
+      const v = (stateModel as any).version;
+      this.currentQuestion = v != null ? `I want to modify "${stateModel.name}" (version ${v}) ...` : `I want to modify "${stateModel.name}" ...`;
+      this.dialog.addQuestion(`Edit app: ${stateModel.name}${v != null ? ` (version ${v})` : ''}`);
+      this.dialog.addAnswer(JSON.stringify({
+        response: `Loaded "${stateModel.name}"${v != null ? ` (version ${v})` : ''}. Tell me what changes you want to make.`,
+        model: stateModel
+      }));
+      return;
+    }
+    this.routeSub = this.route.paramMap.subscribe(params => {
+      const projectName = params.get('projectName');
+      if (projectName) {
+        this.loadProjectForEdit(projectName);
+      } else {
+        this.baseApp.set(undefined);
+        this.loadError.set(undefined);
+      }
+    });
+  }
+
+  private async loadProjectForEdit(projectName: string): Promise<void> {
+    try {
+      this.loadError.set(undefined);
+      const loaded = await this.projectService.loadProject(projectName);
+      if (loaded) {
+        this.baseApp.set(loaded);
+        this.currentQuestion = `I want to modify "${loaded.name}" ...`;
+        this.dialog.addQuestion(`Edit existing app: ${loaded.name}`);
+        this.dialog.addAnswer(JSON.stringify({
+          response: `Loaded "${loaded.name}". Tell me what changes you want to make.`,
+          model: loaded
+        }));
+      } else {
+        this.loadError.set(`Could not load project "${projectName}".`);
+      }
+    } catch (e: any) {
+      this.loadError.set(typeof e === 'string' ? e : (e?.message ?? 'Failed to load project'));
+    }
   }
 
   addQuestion() {
@@ -126,13 +176,14 @@ export class GenerateApp implements OnInit, OnDestroy {
     if (generatedApp == null) {
       this.saveStatus.set( {outcome: 'error', error: "No application to save."});
     } else {
-
+      const base = this.baseApp();
+      const suggestedName = (base?.name && this.route.snapshot.paramMap.get('projectName')) ? base.name : (generatedApp.name ?? '');
       const dialogRef = this.matDialog.open(SaveApplicationDialog, {
         width: '32rem',
         disableClose: false,
         panelClass: 'save-application-dialog-panel',
         data: {
-          applicationName: generatedApp.name ?? '',
+          applicationName: suggestedName,
           applicationDefinition: generatedApp
         }
       });
@@ -159,5 +210,6 @@ export class GenerateApp implements OnInit, OnDestroy {
     for (const toRemove of this.toDisconnect) {
       this.generator.removeReceiver(toRemove);
     }
+    this.routeSub?.unsubscribe();
   }
 }

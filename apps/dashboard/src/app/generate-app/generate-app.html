@@ -8,9 +8,15 @@
       <div class="hero-subtitle">For {{repoConfig.name}}</div>
       <p class="hero-warning"><mat-icon>bolt</mat-icon> Beta version, please do not use for sensitive or critical data.</p>
 
-      <p class="hero-explanation">
-        Describe the app you need, answer a few follow-up questions, review the preview, then save the application when it looks right.
-      </p>
+      @if (loadError()) {
+        <p class="hero-warning">{{loadError()}}</p>
+      } @else if (baseApp()) {
+        <p class="hero-explanation">Editing existing app: <strong>{{baseApp()?.name}}</strong>. Describe the changes you want below.</p>
+      } @else {
+        <p class="hero-explanation">
+          Describe the app you need, answer a few follow-up questions, review the preview, then save the application when it looks right.
+        </p>
+      }
     </header>
 
     <section class="workspace" [class.workspace-fullscreen]="isFullscreen()">

@@ -1,8 +1,10 @@
 import {ChangeDetectionStrategy, Component, inject, input} from '@angular/core';
 import {MatCard, MatCardHeader, MatCardImage, MatCardSubtitle, MatCardTitle} from '@angular/material/card';
+import {MatIconButton} from '@angular/material/button';
+import {MatIcon} from '@angular/material/icon';
 import {AppInfo} from '../model/app-info';
 import {RepositoryConfig} from '../model/repository-config';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {ConfigService} from '../shared/config-service/config-service';
 
 @Component({
@@ -12,7 +14,10 @@ import {ConfigService} from '../shared/config-service/config-service';
     MatCardHeader,
     MatCardTitle,
     MatCardSubtitle,
-    MatCardImage
+    MatCardImage,
+    MatIconButton,
+    MatIcon,
+    RouterLink
   ],
   templateUrl: './app-panel.html',
   styleUrl: './app-panel.css',
@@ -29,8 +34,7 @@ export class AppPanel {
   imageUrl(app:AppInfo) {
     if (app.imgUrl != null)
       return this.config.resolveUrl(app.imgUrl) ?? app.imgUrl;
-    const url=this.router.createUrlTree(['assets','app-default-img.jpg'], {relativeTo:null});
-     return url.toString();
+    return this.config.resolveUrl('assets/app-default-img.jpg') ?? 'assets/app-default-img.jpg';
   }
 
   calculateHostUrl(app: AppInfo):string|null {

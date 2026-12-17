@@ -1,6 +1,16 @@
 name: Deploy Apps Dashboard
 on:
   workflow_dispatch:
+    inputs:
+      next:
+        description: 'Is it a dev / next deployment ?'
+        required: true
+        type: boolean
+      branch:
+        description: Deploy from which branch ?
+        required: true
+        type: string
+        default: 'main'
 
   push:
     branches: [ "main" ]
@@ -8,10 +18,20 @@ on:
       - 'apps/dashboard/**'
 jobs:
   build:
+    env:
+      branch: ${{ inputs.branch }}
+      # URL sub-path of the YunoHost install the apps are served from.
+      url_path: ${{ inputs.next == true && 'dont-code-next' || 'dont-code' }}
+      # YunoHost app ids behind the sub-paths above (the __N suffixes come from
+      # repeated installs; check with `yunohost app list` if they ever change).
+      app_id: ${{ inputs.next == true && 'dont-code__4' || 'dont-code__2' }}
+
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
+          ref: ${{ env.branch }}
+          token: ${{secrets.DONTCODE_ACTIONS_TOKEN}}
           fetch-depth: 2
       - name: Git config user
         uses: snow-actions/git-config-user@v1.0.0
@@ -24,16 +44,23 @@ jobs:
       - name: Rush Install
         run: node common/scripts/install-run-rush.js install
       - name: Rush rebuild
-        run: | 
+        run: |
+          set -e
           node common/scripts/install-run-rush.js build-deploy-dashboard
           mv ./apps/dashboard/dist/dashboard/browser/index.csr.html ./apps/dashboard/dist/dashboard/browser/index.html
-      - name: Deploy Dashboard to dont-code.net
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+          sed -i -E "s#<base href=\"[^\"]*\"[^>]*>#<base href=\"/${URL_PATH}/\">#" ./apps/dashboard/dist/dashboard/browser/index.html
+        env:
+          URL_PATH: ${{ env.url_path }}
+      - name: Deploy Dashboard to collinfr.net ${{env.app_id}}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        uses: appleboy/scp-action@master
         with:
-          username: ${{secrets.DONTCODE_WEBSITE_USER}}
-          password: ${{secrets.DONTCODE_WEBSITE_PASSWORD}}
-          local_path: './apps/dashboard/dist/dashboard/browser/*'
-          remote_path: '/www/dashboard'
-          server: ${{secrets.DONTCODE_WEBSITE_HOST}}
-          port: ${{secrets.DONTCODE_WEBSITE_SSH_PORT}}
-          sftp_only: 'true'
+          host: ${{vars.COLLINFR_DEPLOY_HOST}}
+          port: ${{secrets.COLLINFR_DEPLOY_PORT}}
+          username: ${{env.app_id}}
+          key: ${{ secrets.COLLINFR_DEPLOY_PRIVATE_KEY }}
+          passphrase: ${{ secrets.COLLINFR_DEPLOY_PASSPHRASE }}
+          source: './apps/dashboard/dist/dashboard/browser/*'
+          target: '/home/yunohost.app/${{env.app_id}}/web/dashboard'
+          strip_components: 5
+

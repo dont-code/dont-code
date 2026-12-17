@@ -16,14 +16,27 @@ export class App {
   constructor() {
     if (typeof window !== 'undefined') {
       const config = (window as any).dashboardConfig;
+      const repo = config?.repo ?? this.repoFromUrl();
 
-      this.config.updateRepoName(config.repo);
+      this.config.updateRepoName(repo);
       const action=config?.action;
-      //console.log(action);
       if (action!=null) {
-        this.runAction(action, config.repo);
+        this.runAction(action, repo);
       }
+    } else {
+      this.config.updateRepoName(null);
     }
+  }
+
+  private repoFromUrl(): string {
+    const path = globalThis.location?.pathname ?? '';
+    if (path.includes('repo/')) {
+      let repoName = path.substring(path.indexOf('repo/') + 5);
+      if (repoName.endsWith('/')) repoName = repoName.substring(0, repoName.length - 1);
+      return repoName || 'default';
+    }
+    const params = new URLSearchParams(globalThis.location?.search ?? '');
+    return params.get('repo') ?? params.get('repository') ?? 'default';
   }
 
   runAction (actionName:string, repoName?:string) {

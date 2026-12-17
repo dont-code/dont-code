@@ -1,0 +1,46 @@
+<div class="p-4 sm:p-6 max-w-4xl mx-auto maintenance-shell">
+  <div class="mb-4 flex items-center gap-2 flex-wrap">
+    <a matButton="text" routerLink="/"><mat-icon>arrow_back</mat-icon>Back to apps</a>
+  </div>
+
+  <mat-card class="maintenance-card">
+    <mat-card-header>
+      <mat-card-title class="break-words">Manage app: {{projectName()}}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (loading()) {
+        <p>Loading versions…</p>
+      } @else if (error()) {
+        <p class="text-red-600 break-words">{{error()}}</p>
+      } @else if (versions().length === 0) {
+        <p>No versions found.</p>
+      } @else {
+        <div class="version-list">
+          @for (v of versions(); track v._id ?? v.version) {
+            <div class="version-item-row">
+              <div class="version-meta">
+                <span class="version-title">Version {{v.version ?? '?'}}</span>
+                <span class="version-subtitle">{{v.name}}</span>
+                @if (v.active) {
+                  <span class="version-status">Active</span>
+                }
+              </div>
+              <div class="version-actions">
+                <button matButton="tonal" type="button" (click)="editVersion(v)">
+                  <mat-icon>edit</mat-icon>Edit with AI
+                </button>
+                @if (v.active) {
+                  <span class="version-status-muted">Active</span>
+                } @else {
+                  <button matButton="outlined" type="button" [disabled]="activatingVersion() === v.version" (click)="setActive(v)">
+                    @if (activatingVersion() === v.version) {Activating…} @else {Set active}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>
