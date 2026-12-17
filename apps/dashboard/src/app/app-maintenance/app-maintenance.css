@@ -6,18 +6,10 @@
   width: 100%;
 }
 
-.maintenance-card mat-list-item {
-  height: auto !important;
-  min-height: 72px;
-}
-
-.maintenance-card mat-list-item .mdc-list-item__content {
-  width: 100%;
-}
-
-.maintenance-card mat-list-item .mdc-list-item__primary-text {
-  width: 100%;
-  white-space: normal;
+.version-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .version-item-row {
@@ -28,7 +20,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
+}
+
+.version-list .version-item-row:first-child {
+  border-top: none;
+  padding-top: 0;
 }
 
 .version-meta {
