@@ -1,4 +1,4 @@
-import {DOCUMENT, inject, Injectable, signal} from '@angular/core';
+import {DOCUMENT, inject, Injectable, Injector, runInInjectionContext, signal} from '@angular/core';
 import {httpResource} from '@angular/common/http';
 import {firstValueFrom, filter, timeout} from 'rxjs';
 import {toObservable} from '@angular/core/rxjs-interop';
@@ -11,6 +11,7 @@ export class ConfigService {
 
   repoName=signal<string|null|undefined>(undefined);
   protected document = inject(DOCUMENT);
+  private injector = inject(Injector);
 
   repository = httpResource<RepositoryConfig>(() => {
     if (this.repoName()) {
@@ -36,10 +37,12 @@ export class ConfigService {
     if (this.repository.error()) {
       throw new Error('Failed to load dashboard config.');
     }
-    await firstValueFrom(
-      toObservable(this.repository.status).pipe(
-        filter((s) => s === 'resolved' || s === 'error' || this.repository.error() != null),
-        timeout(15000),
+    await runInInjectionContext(this.injector, () =>
+      firstValueFrom(
+        toObservable(this.repository.status).pipe(
+          filter((s) => s === 'resolved' || s === 'error' || this.repository.error() != null),
+          timeout(15000),
+        ),
       ),
     );
     if (this.repository.error() || !this.repository.hasValue()) {
