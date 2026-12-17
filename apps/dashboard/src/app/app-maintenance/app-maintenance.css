@@ -1,3 +1,75 @@
 :host {
   display: block;
 }
+
+.maintenance-card {
+  width: 100%;
+}
+
+.version-item-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.version-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.version-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.version-subtitle,
+.version-status,
+.version-status-muted {
+  font-size: 0.875rem;
+  color: rgba(0, 0, 0, 0.6);
+  overflow-wrap: anywhere;
+}
+
+.version-status {
+  color: #15803d;
+}
+
+.version-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 auto;
+}
+
+.version-actions button {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .maintenance-shell {
+    padding: 1rem !important;
+  }
+
+  .version-item-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .version-actions {
+    width: 100%;
+  }
+
+  .version-actions button,
+  .version-actions a {
+    width: 100%;
+    justify-content: center;
+  }
+}
