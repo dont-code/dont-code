@@ -3,12 +3,11 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {MatButton} from '@angular/material/button';
 import {MatIcon} from '@angular/material/icon';
 import {MatCard, MatCardContent, MatCardHeader, MatCardTitle} from '@angular/material/card';
-import {MatList} from '@angular/material/list';
 import {DontCodeProject, ProjectService} from '../shared/project-service/project-service';
 
 @Component({
   selector: 'app-app-maintenance',
-  imports: [RouterLink, MatButton, MatIcon, MatCard, MatCardHeader, MatCardTitle, MatCardContent, MatList],
+  imports: [RouterLink, MatButton, MatIcon, MatCard, MatCardHeader, MatCardTitle, MatCardContent],
   templateUrl: './app-maintenance.html',
   styleUrl: './app-maintenance.css',
 })

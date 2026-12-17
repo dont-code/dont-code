@@ -37,19 +37,15 @@ export class ConfigService {
       throw new Error('Failed to load dashboard config.');
     }
     await firstValueFrom(
-      toObservable(this.repository.hasValue).pipe(
-        filter((v) => v === true || this.repository.error() != null),
+      toObservable(this.repository.status).pipe(
+        filter((s) => s === 'resolved' || s === 'error' || this.repository.error() != null),
         timeout(15000),
       ),
     );
-    if (this.repository.error()) {
+    if (this.repository.error() || !this.repository.hasValue()) {
       throw new Error('Failed to load dashboard config.');
     }
-    const val = this.repository.value();
-    if (!val) {
-      throw new Error('Failed to load dashboard config.');
-    }
-    return val;
+    return this.repository.value()!;
   }
 
   resolveUrl(url: string | null | undefined): string | null {
