@@ -23,7 +23,11 @@ export class ConfigService {
     if (config == null) {
       throw new Error('Dashboard config not found for '+configName);
     }
-    return this.resolveRepositoryUrls(config);
+    const resolved = this.resolveRepositoryUrls(config);
+    if (fromApi != null && !resolved.projectApiUrl) {
+      resolved.projectApiUrl = this.projectApiUrlFromRepositoryUrl(this.repositoryApiUrl(configName));
+    }
+    return resolved;
   }
 
   protected async loadConfigFromFile(configName: string): Promise<RepositoryConfig | undefined> {
@@ -55,6 +59,15 @@ export class ConfigService {
   protected repositoryApiUrl(configName: string): string {
     const base = this.document.baseURI || this.document.defaultView?.location?.href || '';
     return new URL('../../api/project/repository/'+encodeURIComponent(configName), base).toString();
+  }
+
+  protected projectApiUrlFromRepositoryUrl(repositoryUrl: string): string {
+    const url = new URL(repositoryUrl);
+    const repositoryIndex = url.pathname.lastIndexOf('/repository/');
+    if (repositoryIndex >= 0) {
+      url.pathname = url.pathname.substring(0, repositoryIndex);
+    }
+    return url.toString();
   }
 
   protected resolveRepositoryUrls(config: RepositoryConfig): RepositoryConfig {
