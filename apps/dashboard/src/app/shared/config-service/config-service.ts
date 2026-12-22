@@ -24,8 +24,18 @@ export class ConfigService {
       throw new Error('Dashboard config not found for '+configName);
     }
     const resolved = this.resolveRepositoryUrls(config);
-    if (fromApi != null && !resolved.projectApiUrl) {
-      resolved.projectApiUrl = this.projectApiUrlFromRepositoryUrl(this.repositoryApiUrl(configName));
+    if (fromApi != null) {
+      const base = this.document.baseURI || this.document.defaultView?.location?.href || '';
+      if (!resolved.projectApiUrl) {
+        resolved.projectApiUrl = this.projectApiUrlFromRepositoryUrl(this.repositoryApiUrl(configName));
+      }
+      if (!resolved.generateApiUrl) {
+        resolved.generateApiUrl = new URL('api/generate', base).toString();
+      }
+      if (!resolved.applicationHostUrl) {
+        resolved.applicationHostUrl =
+          new URL('apps/host/?repository='+encodeURIComponent(configName)+'&', base).toString();
+      }
     }
     return resolved;
   }

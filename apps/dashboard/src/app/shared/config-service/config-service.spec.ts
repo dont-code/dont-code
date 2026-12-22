@@ -70,6 +70,21 @@ describe('ConfigService', () => {
       .toBe(new URL('api/project', document.baseURI).toString().replace(/\/$/, ''));
   });
 
+  it('defaults applicationHostUrl and generateApiUrl when missing from an API-loaded config', async () => {
+    spyOn(globalThis, 'fetch').and.resolveTo({
+      ok: true,
+      status: 200,
+      json: async () => ({name: 'No Host URL'})
+    } as unknown as Response);
+
+    const resolved = await (service as any).loadConfig('default');
+
+    expect(resolved.applicationHostUrl)
+      .toBe(new URL('apps/host/?repository=default&', document.baseURI).toString());
+    expect(resolved.generateApiUrl)
+      .toBe(new URL('api/generate', document.baseURI).toString());
+  });
+
   it('does not infer projectApiUrl when falling back to a local config', async () => {
     spyOn(globalThis, 'fetch').and.callFake(async (input: any) => {
       const url = typeof input === 'string' ? input : input?.url;
