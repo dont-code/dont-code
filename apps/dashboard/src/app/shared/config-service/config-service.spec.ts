@@ -56,4 +56,36 @@ describe('ConfigService', () => {
     expect(resolved.generateApiUrl).toBe(new URL('../../api/generate', document.baseURI).toString());
     expect(resolved.applicationHostUrl).toBe(new URL('../../apps/host/index.html', document.baseURI).toString());
   });
+
+  it('defaults projectApiUrl to the API base when missing from an API-loaded config', async () => {
+    spyOn(globalThis, 'fetch').and.resolveTo({
+      ok: true,
+      status: 200,
+      json: async () => ({name: 'No Project URL'})
+    } as unknown as Response);
+
+    const resolved = await (service as any).loadConfig('default');
+
+    expect(resolved.projectApiUrl)
+      .toBe(new URL('api/project', document.baseURI).toString().replace(/\/$/, ''));
+  });
+
+  it('does not infer projectApiUrl when falling back to a local config', async () => {
+    spyOn(globalThis, 'fetch').and.callFake(async (input: any) => {
+      const url = typeof input === 'string' ? input : input?.url;
+      if (url?.includes('/api/project/repository/')) {
+        return {ok: false, status: 404} as unknown as Response;
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({name: 'Local', generateApiUrl: '../../api/generate'})
+      } as unknown as Response;
+    });
+
+    const resolved = await (service as any).loadConfig('default');
+
+    expect(resolved.projectApiUrl).toBeUndefined();
+    expect(resolved.generateApiUrl).toBe(new URL('../../api/generate', document.baseURI).toString());
+  });
 });
