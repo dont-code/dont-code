@@ -54,7 +54,7 @@ export class ConfigService {
 
   protected repositoryApiUrl(configName: string): string {
     const base = this.document.baseURI || this.document.defaultView?.location?.href || '';
-    return new URL('../api/project/repository/'+encodeURIComponent(configName), base).toString();
+    return new URL('api/project/repository/'+encodeURIComponent(configName), base).toString();
   }
 
   protected resolveRepositoryUrls(config: RepositoryConfig): RepositoryConfig {
