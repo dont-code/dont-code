@@ -23,9 +23,23 @@ export class ConfigService {
     if (config == null) {
       throw new Error('Dashboard config not found for '+configName);
     }
-    const resolved = this.resolveRepositoryUrls(config);
-    if (fromApi != null && !resolved.projectApiUrl) {
-      resolved.projectApiUrl = this.projectApiUrlFromRepositoryUrl(this.repositoryApiUrl(configName));
+    const base = this.document.baseURI || this.document.defaultView?.location?.href || '';
+    // Repository configs in the database are shared with the host, whose base href
+    // is <base>/apps/host/. Relative URLs in API configs must be resolved from there.
+    const resolved = fromApi != null
+      ? this.resolveRepositoryUrls(config, new URL('apps/host/', base).toString())
+      : this.resolveRepositoryUrls(config, base);
+    if (fromApi != null) {
+      if (!resolved.projectApiUrl) {
+        resolved.projectApiUrl = this.projectApiUrlFromRepositoryUrl(this.repositoryApiUrl(configName));
+      }
+      if (!resolved.generateApiUrl) {
+        resolved.generateApiUrl = new URL('api/generate', base).toString();
+      }
+      if (!resolved.applicationHostUrl) {
+        resolved.applicationHostUrl =
+          new URL('apps/host/?repository='+encodeURIComponent(configName)+'&', base).toString();
+      }
     }
     return resolved;
   }
@@ -70,14 +84,14 @@ export class ConfigService {
     return url.toString();
   }
 
-  protected resolveRepositoryUrls(config: RepositoryConfig): RepositoryConfig {
+  protected resolveRepositoryUrls(config: RepositoryConfig, base?: string): RepositoryConfig {
     const resolved = {...config} as RepositoryConfig & Record<string, any>;
     for (const field of [
       'projectApiUrl', 'storeApiUrl', 'documentApiUrl',
       'generateApiUrl', 'applicationHostUrl', 'webSocketUrl'
     ]) {
       if (typeof resolved[field] === 'string') {
-        resolved[field] = this.resolveUrl(resolved[field]);
+        resolved[field] = this.resolveUrl(resolved[field], base);
       }
     }
     return resolved as RepositoryConfig;
@@ -115,11 +129,11 @@ export class ConfigService {
     return this.repository.value()!;
   }
 
-  resolveUrl(url: string | null | undefined): string | null {
+  resolveUrl(url: string | null | undefined, base?: string): string | null {
     if (url == null || url === '') return null;
     if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url)) return url;
 
-    const base = this.document.baseURI || this.document.defaultView?.location?.href;
+    base = base || this.document.baseURI || this.document.defaultView?.location?.href;
     if (!base) return url;
 
     try {
