@@ -1,5 +1,4 @@
-import {DOCUMENT, inject, Injectable, Injector, runInInjectionContext, signal} from '@angular/core';
-import {httpResource} from '@angular/common/http';
+import {DOCUMENT, inject, Injectable, Injector, resource, runInInjectionContext, signal} from '@angular/core';
 import {firstValueFrom, filter, timeout} from 'rxjs';
 import {toObservable} from '@angular/core/rxjs-interop';
 import {RepositoryConfig} from '../../model/repository-config';
@@ -13,11 +12,63 @@ export class ConfigService {
   protected document = inject(DOCUMENT);
   private injector = inject(Injector);
 
-  repository = httpResource<RepositoryConfig>(() => {
-    if (this.repoName()) {
-      return 'assets/config/'+this.repoName()+'.json';
-    } else return 'assets/config/default.json'
+  repository = resource<RepositoryConfig | undefined, string>({
+    params: () => this.repoName() ?? 'default',
+    loader: ({params}) => this.loadConfig(params)
   });
+
+  protected async loadConfig(configName: string): Promise<RepositoryConfig> {
+    const fromApi = await this.loadConfigFromApi(configName);
+    const config = fromApi ?? await this.loadConfigFromFile(configName);
+    if (config == null) {
+      throw new Error('Dashboard config not found for '+configName);
+    }
+    return this.resolveRepositoryUrls(config);
+  }
+
+  protected async loadConfigFromFile(configName: string): Promise<RepositoryConfig | undefined> {
+    const response = await fetch('assets/config/'+configName+'.json');
+    if (!response.ok) return undefined;
+    const config = await response.json() as RepositoryConfig;
+    console.debug('Dashboard config read from file', config);
+    return config;
+  }
+
+  protected async loadConfigFromApi(configName: string): Promise<RepositoryConfig | undefined> {
+    const repositoryUrl = this.repositoryApiUrl(configName);
+    try {
+      const response = await fetch(repositoryUrl, {headers: {Accept: 'application/json'}});
+      if (response.ok) {
+        const config = await response.json() as RepositoryConfig;
+        console.debug('Dashboard config read from repository API', config);
+        return config;
+      }
+      if (response.status !== 404) {
+        console.debug('Repository API returned', response.status, 'for', configName, '- using local config file');
+      }
+    } catch (error) {
+      console.debug('Repository API unavailable, using local config file', error);
+    }
+    return undefined;
+  }
+
+  protected repositoryApiUrl(configName: string): string {
+    const base = this.document.baseURI || this.document.defaultView?.location?.href || '';
+    return new URL('../../api/project/repository/'+encodeURIComponent(configName), base).toString();
+  }
+
+  protected resolveRepositoryUrls(config: RepositoryConfig): RepositoryConfig {
+    const resolved = {...config} as RepositoryConfig & Record<string, any>;
+    for (const field of [
+      'projectApiUrl', 'storeApiUrl', 'documentApiUrl',
+      'generateApiUrl', 'applicationHostUrl', 'webSocketUrl'
+    ]) {
+      if (typeof resolved[field] === 'string') {
+        resolved[field] = this.resolveUrl(resolved[field]);
+      }
+    }
+    return resolved as RepositoryConfig;
+  }
 
   updateRepoName(repoName:string|undefined|null):void {
     const oldName = this.repoName();
