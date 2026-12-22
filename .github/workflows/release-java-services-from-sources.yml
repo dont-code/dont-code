@@ -184,34 +184,37 @@ jobs:
 
           publish() {
             local repo="$1"
-            local jar="$2"
-            local target="$3"
-            local title="$4"
-            local dir name checksum prerelease=""
+            local target="$2"
+            local title="$3"
+            shift 3
+            local assets=()
+            local file dir name checksum prerelease=""
 
-            dir="$(dirname "$jar")"
-            name="$(basename "$jar")"
-            checksum="$jar.sha256"
-            (cd "$dir" && sha256sum "$name" > "$name.sha256")
+            for file in "$@"; do
+              dir="$(dirname "$file")"
+              name="$(basename "$file")"
+              checksum="$file.sha256"
+              (cd "$dir" && sha256sum "$name" > "$name.sha256")
+              assets+=("$file" "$checksum")
+            done
 
             if [[ "$VERSION" == *-* ]]; then
               prerelease="--prerelease"
             fi
 
             if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then
-              gh release upload "$TAG" "$jar" "$checksum" --repo "$repo" --clobber
+              gh release upload "$TAG" "${assets[@]}" --repo "$repo" --clobber
             else
-              gh release create "$TAG" "$jar" "$checksum" --repo "$repo" \
+              gh release create "$TAG" "${assets[@]}" --repo "$repo" \
                 --target "$target" --title "$title" --generate-notes $prerelease
             fi
           }
 
-          publish dont-code/project-services \
+          publish dont-code/project-services "$PROJECT_SHA" "project-services $VERSION" \
             source/project-services/target/project-services-runner.jar \
-            "$PROJECT_SHA" "project-services $VERSION"
-          publish dont-code/data-services \
-            source/data-services/target/data-services-runner.jar \
-            "$DATA_SHA" "data-services $VERSION"
+            source/project-services/ai-app-manager.md
+          publish dont-code/data-services "$DATA_SHA" "data-services $VERSION" \
+            source/data-services/target/data-services-runner.jar
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -220,6 +223,8 @@ jobs:
           path: |
             source/project-services/target/project-services-runner.jar
             source/project-services/target/project-services-runner.jar.sha256
+            source/project-services/ai-app-manager.md
+            source/project-services/ai-app-manager.md.sha256
             source/data-services/target/data-services-runner.jar
             source/data-services/target/data-services-runner.jar.sha256
           if-no-files-found: error

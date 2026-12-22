@@ -388,6 +388,7 @@ dont-code-<version>/
   bin/dont-code                     # configure | doctor | status | backup | restore
   services/project-services.jar     # Quarkus uber-jar
   services/data-services.jar
+  ai-app-manager.md                  # external AI system prompt (read at startup)
   web/dashboard/                    # static build, index.html (from index.csr.html)
   web/apps/host/
   web/apps/{default,intl,web,finance,agenda,editor,workflow}-plugin/
@@ -1053,7 +1054,7 @@ UI kit (D11), applied to host, libs, plugins and both templates:
 | YunoHost package (new) | `dont-code_ynh/` (`manifest.toml`, `scripts/*`, `conf/*`) |
 | Docker bundle (new) | `dont-code-docker/` (`compose.yaml`, `web/`, `mongo/`) |
 | Generator WS | `project-services/.../generate/GenerateProjectResource.java` |
-| Generator prompt | `project-services/.../generate/GenerateProjectService.java` |
+| Generator prompt | `project-services/ai-app-manager.md` (loaded by `.../generate/AiAppManagerPrompt.java`) |
 | Projects REST | `project-services/.../ProjectResource.java`, `ProjectService.java` |
 | Projects config | `project-services/src/main/resources/application.properties` |
 | Data REST | `data-services/.../DataResource.java`, `DocumentResource.java` |

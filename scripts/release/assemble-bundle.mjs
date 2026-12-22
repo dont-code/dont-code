@@ -104,6 +104,7 @@ function parseArgs(argv) {
     ngXtendVersions: undefined,
     cli: undefined,
     hostUrlShim: undefined,
+    aiAppManagerPrompt: undefined,
     outputDir: undefined,
     tarball: undefined
   };
@@ -122,6 +123,7 @@ function parseArgs(argv) {
     ['--ng-xtend-versions', 'ngXtendVersions'],
     ['--cli', 'cli'],
     ['--host-url-shim', 'hostUrlShim'],
+    ['--ai-app-manager-prompt', 'aiAppManagerPrompt'],
     ['--output-dir', 'outputDir'],
     ['--tarball', 'tarball']
   ]);
@@ -149,6 +151,7 @@ function parseArgs(argv) {
   args.dataPom = path.resolve(args.dataPom ?? path.join(repo, '..', 'data-services', 'pom.xml'));
   args.cli = path.resolve(args.cli ?? path.join(repo, 'scripts', 'release', 'dont-code'));
   args.hostUrlShim = path.resolve(args.hostUrlShim ?? path.join(repo, 'scripts', 'release', 'host-relative-config-urls.js'));
+  args.aiAppManagerPrompt = path.resolve(args.aiAppManagerPrompt ?? path.join(repo, '..', 'project-services', 'ai-app-manager.md'));
   args.outputDir = path.resolve(args.outputDir ?? path.join(repo, 'dist', 'release'));
   args.tarball = args.tarball ? path.resolve(args.tarball) : undefined;
   return args;
@@ -450,6 +453,7 @@ async function main() {
   await requireFile(args.dataJar, 'data-services jar');
   await requireFile(args.cli, 'bin/dont-code template');
   await requireFile(args.hostUrlShim, 'host relative config URL shim');
+  await requireFile(args.aiAppManagerPrompt, 'AI app manager system prompt');
 
   await fs.rm(bundleDir, { recursive: true, force: true });
   await fs.mkdir(bundleDir, { recursive: true });
@@ -479,6 +483,9 @@ async function main() {
   await fs.copyFile(args.dataJar, path.join(servicesDir, 'data-services.jar'));
   await neutralizeJar(path.join(servicesDir, 'project-services.jar'));
   await neutralizeJar(path.join(servicesDir, 'data-services.jar'));
+
+  // Ship the system prompt outside the jar so deployments can replace it.
+  await fs.copyFile(args.aiAppManagerPrompt, path.join(bundleDir, 'ai-app-manager.md'));
 
   const binDir = path.join(bundleDir, 'bin');
   await fs.mkdir(binDir, { recursive: true });
@@ -574,6 +581,7 @@ async function main() {
         'project-services': { path: 'services/project-services.jar', version: projectServicesVersion },
         'data-services': { path: 'services/data-services.jar', version: dataServicesVersion }
       },
+      aiAppManagerPrompt: { path: 'ai-app-manager.md' },
       ...(ngXtendNpmLibraries ? { ngXtendNpmLibraries } : {})
     },
     baseHrefs
