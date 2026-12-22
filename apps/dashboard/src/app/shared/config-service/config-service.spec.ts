@@ -38,7 +38,8 @@ describe('ConfigService', () => {
     expect(await (service as any).loadConfigFromApi('default')).toBeUndefined();
   });
 
-  it('normalizes relative URLs when loading the config', async () => {
+  it('resolves relative URLs in an API-loaded config against the host base href', async () => {
+    const hostBase = new URL('apps/host/', document.baseURI).toString();
     spyOn(globalThis, 'fetch').and.resolveTo({
       ok: true,
       status: 200,
@@ -52,9 +53,9 @@ describe('ConfigService', () => {
 
     const resolved = await (service as any).loadConfig('default');
 
-    expect(resolved.projectApiUrl).toBe(new URL('../../api/project', document.baseURI).toString());
-    expect(resolved.generateApiUrl).toBe(new URL('../../api/generate', document.baseURI).toString());
-    expect(resolved.applicationHostUrl).toBe(new URL('../../apps/host/index.html', document.baseURI).toString());
+    expect(resolved.projectApiUrl).toBe(new URL('../../api/project', hostBase).toString());
+    expect(resolved.generateApiUrl).toBe(new URL('../../api/generate', hostBase).toString());
+    expect(resolved.applicationHostUrl).toBe(new URL('../../apps/host/index.html', hostBase).toString());
   });
 
   it('defaults projectApiUrl to the API base when missing from an API-loaded config', async () => {
