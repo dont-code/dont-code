@@ -10,7 +10,7 @@ import {
   signal,
   ViewChild
 } from '@angular/core';
-import {HttpResourceRef} from '@angular/common/http';
+import {ResourceRef} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {RepositoryConfig} from '../model/repository-config';
 import {ConfigService} from '../shared/config-service/config-service';
@@ -90,7 +90,7 @@ export class GenerateApp implements OnInit, OnDestroy {
     });
   }
 
-  repository(): HttpResourceRef<RepositoryConfig | undefined> {
+  repository(): ResourceRef<RepositoryConfig | undefined> {
     return this.config.repository;
   }
 

@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angu
 import {ApplicationModel} from '../model/application';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
 import {ConfigService} from '../shared/config-service/config-service';
-import {HttpResourceRef} from '@angular/common/http';
+import {ResourceRef} from '@angular/core';
 import {RepositoryConfig} from '../model/repository-config';
 import {PreviewAppWindow} from '../preview-app-window/preview-app-window';
 import {MatIcon} from '@angular/material/icon';
@@ -27,7 +27,7 @@ export class PreviewApp {
   protected structureMode: 'structure' | 'preview' = 'structure';
   protected fullscreenMode = false;
 
-  repository(): HttpResourceRef<RepositoryConfig | undefined> {
+  repository(): ResourceRef<RepositoryConfig | undefined> {
     return this.config.repository;
   }
 

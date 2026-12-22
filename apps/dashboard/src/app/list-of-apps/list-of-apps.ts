@@ -1,7 +1,8 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, OnInit} from '@angular/core';
 import {AppInfo} from '../model/app-info';
 import {AppPanel} from '../app-panel/app-panel';
-import {httpResource, HttpResourceRef} from '@angular/common/http';
+import {httpResource} from '@angular/common/http';
+import {ResourceRef} from '@angular/core';
 import {RepositoryConfig} from '../model/repository-config';
 import {ConfigService} from '../shared/config-service/config-service';
 import {RouterLink} from '@angular/router';
@@ -24,7 +25,7 @@ export class ListOfApps {
 
   config = inject(ConfigService);
 
-  repository (): HttpResourceRef<RepositoryConfig | undefined> {
+  repository (): ResourceRef<RepositoryConfig | undefined> {
     return this.config.repository;
   }
 
