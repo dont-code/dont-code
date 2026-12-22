@@ -67,7 +67,7 @@ describe('ConfigService', () => {
     const resolved = await (service as any).loadConfig('default');
 
     expect(resolved.projectApiUrl)
-      .toBe(new URL('../../api/project', document.baseURI).toString().replace(/\/$/, ''));
+      .toBe(new URL('api/project', document.baseURI).toString().replace(/\/$/, ''));
   });
 
   it('does not infer projectApiUrl when falling back to a local config', async () => {
