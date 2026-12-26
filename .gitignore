@@ -31,3 +31,6 @@ yarn-error.log*
 /common/temp
 /apps/dashboard/.rush/
 /apps/dashboard/rush-logs/
+
+# Generated build information
+/apps/dashboard/public/build-info.json

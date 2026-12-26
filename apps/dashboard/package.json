@@ -3,11 +3,11 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "build-deploy": "ng build --base-href='https://dont-code.net/dashboard/'",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "start": "node ../../scripts/release/generate-dashboard-build-info.mjs && ng serve",
+    "build": "node ../../scripts/release/generate-dashboard-build-info.mjs && ng build",
+    "build-deploy": "node ../../scripts/release/generate-dashboard-build-info.mjs && ng build --base-href='https://dont-code.net/dashboard/'",
+    "watch": "node ../../scripts/release/generate-dashboard-build-info.mjs && ng build --watch --configuration development",
+    "test": "node ../../scripts/release/generate-dashboard-build-info.mjs && ng test",
     "serve:ssr:dashboard": "node dist/dashboard/server/server.mjs"
   },
   "prettier": {

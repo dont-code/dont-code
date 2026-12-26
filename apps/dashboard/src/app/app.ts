@@ -1,10 +1,12 @@
 import {Component, inject} from '@angular/core';
+import {MatToolbarModule} from '@angular/material/toolbar';
 import {Router, RouterOutlet} from '@angular/router';
+import {About} from './about/about';
 import {ConfigService} from './shared/config-service/config-service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, MatToolbarModule, About],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

@@ -22,14 +22,14 @@ const NPM_PACKAGES = [
 ];
 
 const APPS = [
-  { dir: 'apps/xt-host', project: 'host', output: 'host' },
-  { dir: 'plugins/xt-default', project: 'default-plugin', output: 'default-plugin' },
-  { dir: 'plugins/xt-intl', project: 'intl-plugin', output: 'intl-plugin' },
-  { dir: 'plugins/xt-web', project: 'web-plugin', output: 'web-plugin' },
-  { dir: 'plugins/xt-finance', project: 'finance-plugin', output: 'finance-plugin' },
-  { dir: 'plugins/xt-agenda', project: 'agenda-plugin', output: 'agenda-plugin' },
-  { dir: 'plugins/xt-editor', project: 'editor-plugin', output: 'editor-plugin' },
-  { dir: 'plugins/xt-workflow', project: 'workflow-plugin', output: 'workflow-plugin' }
+  { dir: 'apps/xt-host', project: 'host', output: 'host', name: 'Xtend Host', publicDir: 'projects/host/public' },
+  { dir: 'plugins/xt-default', project: 'default-plugin', output: 'default-plugin', name: 'Default Plugin Tester', publicDir: 'projects/default-plugin/public' },
+  { dir: 'plugins/xt-intl', project: 'intl-plugin', output: 'intl-plugin', name: 'Intl Plugin Tester', publicDir: 'projects/intl-plugin/public' },
+  { dir: 'plugins/xt-web', project: 'web-plugin', output: 'web-plugin', name: 'Web Plugin Tester', publicDir: 'projects/web-plugin/public' },
+  { dir: 'plugins/xt-finance', project: 'finance-plugin', output: 'finance-plugin', name: 'Finance Plugin Tester', publicDir: 'projects/finance-plugin/public' },
+  { dir: 'plugins/xt-agenda', project: 'agenda-plugin', output: 'agenda-plugin', name: 'Agenda Plugin Tester', publicDir: 'projects/agenda-plugin/public' },
+  { dir: 'plugins/xt-editor', project: 'editor-plugin', output: 'editor-plugin', name: 'Editor Plugin Tester', publicDir: 'projects/editor-plugin/public' },
+  { dir: 'plugins/xt-workflow', project: 'workflow-plugin', output: 'workflow-plugin', name: 'Workflow Plugin Tester', publicDir: 'projects/workflow-plugin/public' }
 ];
 
 function parseArgs(argv) {
@@ -140,6 +140,12 @@ async function build(args) {
     const cwd = path.join(args.ngXtend, app.dir);
     const ng = path.join(cwd, 'node_modules', '.bin', 'ng');
     await fs.access(ng);
+    const generator = path.join(args.ngXtend, 'scripts', 'generate-build-info.mjs');
+    run(process.execPath, [
+      generator,
+      '--app', app.name,
+      '--out', path.join(app.publicDir, 'build-info.json')
+    ], { cwd });
     run(ng, [
       'build', app.project,
       `--configuration=${args.buildConfig}`,
