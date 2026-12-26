@@ -127,7 +127,8 @@ jobs:
           echo "DATA_SHA=$DATA_SHA" >> "$GITHUB_ENV"
 
           gh release download "$PROJECT_TAG" --repo dont-code/project-services \
-            --pattern 'project-services-runner.jar' --dir source/binaries --clobber
+            --pattern 'project-services-runner.jar' --pattern 'ai-app-manager.md' \
+            --dir source/binaries --clobber
           gh release download "$DATA_TAG" --repo dont-code/data-services \
             --pattern 'data-services-runner.jar' --dir source/binaries --clobber
 
@@ -189,6 +190,7 @@ jobs:
             --data-services-version "$DATA_TAG" \
             --cli "$PWD/scripts/release/dont-code" \
             --host-url-shim "$PWD/scripts/release/host-relative-config-urls.js" \
+            --ai-app-manager-prompt "$PWD/source/binaries/ai-app-manager.md" \
             --output-dir "$PWD/dist/release" \
             --tarball "$PWD/dist/release/dont-code-$VERSION.tar.gz"
 

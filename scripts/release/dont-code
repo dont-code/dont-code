@@ -28,11 +28,11 @@ case "${1:-help}" in
     printf 'bundle: %s\n' "dont-code-$VERSION"
     printf 'version: %s\n' "$VERSION"
     printf 'root: %s\n' "$BUNDLE_ROOT"
-    for jar in services/project-services.jar services/data-services.jar; do
-      if [ -f "$BUNDLE_ROOT/$jar" ]; then
-        printf 'present: %s\n' "$jar"
+    for file in services/project-services.jar services/data-services.jar ai-app-manager.md; do
+      if [ -f "$BUNDLE_ROOT/$file" ]; then
+        printf 'present: %s\n' "$file"
       else
-        printf 'missing: %s\n' "$jar"
+        printf 'missing: %s\n' "$file"
         exit 1
       fi
     done
