@@ -10,6 +10,9 @@ export type ApplicationModel = {
       workflows?: {
         [key:string]: WorkflowModel
       },
+      reports?: {
+        [key:string]: any
+      },
       sharing?: {
         with: 'Dont-code users'|'No-one'|'Volatile'
       }
@@ -31,7 +34,8 @@ export type FieldModel = {
 
 export type WorkflowModel = {
   entity: string,
-  workflow: 'list-detail'|'carousel',
+  workflow: 'list-detail'|'carousel'|'report',
+  report?: any,
   data?: {
     sort?: WorkflowSortModel
   },
