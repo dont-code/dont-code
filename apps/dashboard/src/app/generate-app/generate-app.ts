@@ -77,11 +77,21 @@ export class GenerateApp implements OnInit, OnDestroy {
     for (let index = session.length - 1; index >= 0; index--) {
       const item = session[index];
       if (!item.isQuestion && item.model) {
-        return item.model;
+        return this.withPreservedProjectMetadata(item.model);
       }
     }
     return this.baseApp();
   });
+
+  /** Keeps root project metadata (in particular the application image) when the LLM omits it. */
+  protected withPreservedProjectMetadata(model: ApplicationModel): ApplicationModel {
+    const base = this.baseApp();
+    return {
+      ...model,
+      ...(model.imgUrl == null && base?.imgUrl != null ? {imgUrl: base.imgUrl} : {}),
+      ...(model.template == null && base?.template != null ? {template: base.template} : {}),
+    };
+  }
 
   constructor() {
     effect(() => {

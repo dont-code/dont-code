@@ -3,6 +3,8 @@ import { XtTypeReference } from 'xt-type';
 export type ApplicationModel = {
   name:string,
   description?: string,
+  template?: boolean,
+  imgUrl?: string,
   content: {
     creation: {
       type?: string,

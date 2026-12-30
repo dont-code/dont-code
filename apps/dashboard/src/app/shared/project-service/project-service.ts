@@ -59,11 +59,20 @@ export class ProjectService {
         generatedApp.content.creation.sharing={with:'Dont-code users'};
       }
       try {
+        // Never lose the project's cover image or template flag when an AI generated
+        // model omitted them.
+        const toSave: ApplicationModel = {
+          ...generatedApp,
+          ...(generatedApp.imgUrl == null && this.currentProject?.imgUrl != null
+            ? {imgUrl: this.currentProject.imgUrl} : {}),
+          ...(generatedApp.template == null && this.currentProject?.template != null
+            ? {template: this.currentProject.template} : {}),
+        };
         if (this.currentProject?._id != null && this.currentProject?.name === prjName) {
-          this.currentProject = {...generatedApp, _id:this.currentProject._id, lastUpdated:new Date()};
+          this.currentProject = {...toSave, _id:this.currentProject._id, lastUpdated:new Date()};
           await lastValueFrom(this.httpClient.put(prjApiUrl + '/' + encodeURIComponent(prjName), this.currentProject, {responseType: 'json'}));
         }else {
-          this.currentProject = {...generatedApp, lastUpdated:new Date()};
+          this.currentProject = {...toSave, lastUpdated:new Date()};
           await lastValueFrom(this.httpClient.post(prjApiUrl, this.currentProject, {responseType: 'json'})).then(
             (response: any) => {
               this.currentProject!._id = response?._id ?? this.currentProject?._id;
