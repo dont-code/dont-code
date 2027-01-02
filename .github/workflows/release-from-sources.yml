@@ -32,7 +32,7 @@ on:
         default: 'main'
         type: string
       ng_xtend_ref:
-        description: 'dont-code/ng-xtend ref (must include the federation fix)'
+        description: 'dont-code/ng-xtend ref'
         required: true
         default: 'main'
         type: string

@@ -38,7 +38,7 @@ export class ConfigService {
       }
       if (!resolved.applicationHostUrl) {
         resolved.applicationHostUrl =
-          new URL('apps/host/?repository='+encodeURIComponent(configName)+'&', base).toString();
+          new URL('apps/host/?', base).toString();
       }
     }
     return resolved;

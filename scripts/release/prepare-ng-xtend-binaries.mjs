@@ -21,16 +21,88 @@ const NPM_PACKAGES = [
   'xt-plugin-workflow'
 ];
 
-const APPS = [
-  { dir: 'apps/xt-host', project: 'host', output: 'host', name: 'Xtend Host', publicDir: 'projects/host/public' },
-  { dir: 'plugins/xt-default', project: 'default-plugin', output: 'default-plugin', name: 'Default Plugin Tester', publicDir: 'projects/default-plugin/public' },
-  { dir: 'plugins/xt-intl', project: 'intl-plugin', output: 'intl-plugin', name: 'Intl Plugin Tester', publicDir: 'projects/intl-plugin/public' },
-  { dir: 'plugins/xt-web', project: 'web-plugin', output: 'web-plugin', name: 'Web Plugin Tester', publicDir: 'projects/web-plugin/public' },
-  { dir: 'plugins/xt-finance', project: 'finance-plugin', output: 'finance-plugin', name: 'Finance Plugin Tester', publicDir: 'projects/finance-plugin/public' },
-  { dir: 'plugins/xt-agenda', project: 'agenda-plugin', output: 'agenda-plugin', name: 'Agenda Plugin Tester', publicDir: 'projects/agenda-plugin/public' },
-  { dir: 'plugins/xt-editor', project: 'editor-plugin', output: 'editor-plugin', name: 'Editor Plugin Tester', publicDir: 'projects/editor-plugin/public' },
-  { dir: 'plugins/xt-workflow', project: 'workflow-plugin', output: 'workflow-plugin', name: 'Workflow Plugin Tester', publicDir: 'projects/workflow-plugin/public' }
-];
+async function exists(target) {
+  try {
+    await fs.access(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function readJson(target) {
+  return JSON.parse(await fs.readFile(target, 'utf8'));
+}
+
+function titleCase(value) {
+  return value
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+async function discoverApps(ngXtendDir) {
+  const apps = [];
+
+  const hostDir = path.join('apps', 'xt-host');
+  const hostAngular = path.join(ngXtendDir, hostDir, 'angular.json');
+  if (await exists(hostAngular)) {
+    const angular = await readJson(hostAngular);
+    if (angular.projects?.host) {
+      apps.push({
+        dir: hostDir,
+        project: 'host',
+        output: 'host',
+        name: 'Xtend Host',
+        publicDir: 'projects/host/public'
+      });
+    }
+  }
+
+  const pluginsDir = path.join(ngXtendDir, 'plugins');
+  let entries = [];
+  try {
+    entries = await fs.readdir(pluginsDir, { withFileTypes: true });
+  } catch (error) {
+    throw new Error(`Cannot read ng-xtend plugins directory: ${pluginsDir} (${error.message})`);
+  }
+
+  const pluginApps = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const dir = path.join('plugins', entry.name);
+    const angularPath = path.join(ngXtendDir, dir, 'angular.json');
+    const packagePath = path.join(ngXtendDir, dir, 'package.json');
+    if (!await exists(angularPath) || !await exists(packagePath)) continue;
+
+    const angular = await readJson(angularPath);
+    const pluginProjects = Object.keys(angular.projects ?? {})
+      .filter((name) => name.endsWith('-plugin'))
+      .sort();
+    if (pluginProjects.length === 0) continue;
+    if (pluginProjects.length > 1) {
+      throw new Error(`Plugin ${entry.name} declares multiple *-plugin Angular projects: ${pluginProjects.join(', ')}`);
+    }
+
+    const project = pluginProjects[0];
+    pluginApps.push({
+      dir,
+      project,
+      output: project,
+      name: `${titleCase(project)} Tester`,
+      publicDir: `projects/${project}/public`
+    });
+  }
+
+  pluginApps.sort((a, b) => a.project.localeCompare(b.project));
+  apps.push(...pluginApps);
+
+  if (apps.length === 0) {
+    throw new Error(`No ng-xtend app shells discovered under ${ngXtendDir}`);
+  }
+  return apps;
+}
 
 function parseArgs(argv) {
   const args = { ngXtend: process.cwd(), tag: 'latest', mode: undefined, buildConfig: undefined, versionsOut: undefined };
@@ -88,6 +160,7 @@ function resolveNpmDependency(packageName, version, dependencyName) {
 }
 
 async function prepare(args) {
+  const apps = await discoverApps(args.ngXtend);
   const versions = {};
   for (const packageName of NPM_PACKAGES) {
     versions[packageName] = resolveNpmVersion(packageName, args.tag);
@@ -99,7 +172,7 @@ async function prepare(args) {
   const etaRange = resolveNpmDependency('xt-type', versions['xt-type'], 'eta');
   console.log(`xt-type@${versions['xt-type']} needs eta@${etaRange}`);
 
-  for (const app of APPS) {
+  for (const app of apps) {
     const file = path.join(args.ngXtend, app.dir, 'package.json');
     const pkg = JSON.parse(await fs.readFile(file, 'utf8'));
     for (const section of ['dependencies', 'devDependencies']) {
@@ -116,7 +189,7 @@ async function prepare(args) {
   const rushFile = path.join(args.ngXtend, 'rush.json');
   let rush = await fs.readFile(rushFile, 'utf8');
   const decoupled = JSON.stringify(NPM_PACKAGES);
-  for (const app of APPS) {
+  for (const app of apps) {
     const needle = `"projectFolder": "${app.dir}",`;
     const withDecoupled = `${needle}\n      "decoupledLocalDependencies": ${decoupled},`;
     if (!rush.includes(needle)) throw new Error(`Rush project not found for ${app.dir}`);
@@ -128,15 +201,17 @@ async function prepare(args) {
   await fs.writeFile(args.versionsOut, `${JSON.stringify({
     tag: args.tag,
     versions,
-    additionalDependencies: { eta: etaRange }
+    additionalDependencies: { eta: etaRange },
+    apps: apps.map(({ dir, project, output }) => ({ dir, project, output }))
   }, null, 2)}\n`, 'utf8');
   console.log(`Wrote ${args.versionsOut}`);
 }
 
 async function build(args) {
   const info = JSON.parse(await fs.readFile(args.versionsOut, 'utf8'));
-  console.log(`Building app shells with npm libraries from dist-tag ${info.tag}`);
-  for (const app of APPS) {
+  const apps = await discoverApps(args.ngXtend);
+  console.log(`Building ${apps.length} app shell(s) with npm libraries from dist-tag ${info.tag}`);
+  for (const app of apps) {
     const cwd = path.join(args.ngXtend, app.dir);
     const ng = path.join(cwd, 'node_modules', '.bin', 'ng');
     await fs.access(ng);

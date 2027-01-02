@@ -17,15 +17,40 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const PLUGINS = [
-  { id: 'default-plugin', packagePath: 'plugins/xt-default/package.json' },
-  { id: 'intl-plugin', packagePath: 'plugins/xt-intl/package.json' },
-  { id: 'web-plugin', packagePath: 'plugins/xt-web/package.json' },
-  { id: 'finance-plugin', packagePath: 'plugins/xt-finance/package.json' },
-  { id: 'agenda-plugin', packagePath: 'plugins/xt-agenda/package.json' },
-  { id: 'editor-plugin', packagePath: 'plugins/xt-editor/package.json' },
-  { id: 'workflow-plugin', packagePath: 'plugins/xt-workflow/package.json' }
-];
+async function discoverPlugins(ngXtendDir) {
+  const pluginsDir = path.join(ngXtendDir, 'plugins');
+  let entries;
+  try {
+    entries = await fs.readdir(pluginsDir, { withFileTypes: true });
+  } catch (error) {
+    throw new Error(`Cannot read ng-xtend plugins directory: ${pluginsDir} (${error.message})`);
+  }
+
+  const plugins = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const packagePath = path.join('plugins', entry.name, 'package.json');
+    const angularPath = path.join(pluginsDir, entry.name, 'angular.json');
+    if (!await exists(path.join(ngXtendDir, packagePath))) continue;
+    if (!await exists(angularPath)) continue;
+
+    const angular = await readJson(angularPath);
+    const pluginProjects = Object.keys(angular.projects ?? {})
+      .filter((name) => name.endsWith('-plugin'))
+      .sort();
+    if (pluginProjects.length === 0) continue;
+    if (pluginProjects.length > 1) {
+      throw new Error(`Plugin ${entry.name} declares multiple *-plugin Angular projects: ${pluginProjects.join(', ')}`);
+    }
+    plugins.push({ id: pluginProjects[0], packagePath });
+  }
+
+  plugins.sort((a, b) => a.id.localeCompare(b.id));
+  if (plugins.length === 0) {
+    throw new Error(`No plugin apps discovered under ${pluginsDir}`);
+  }
+  return plugins;
+}
 
 // Longest / most specific first. Replacements keep the bundle deployment-neutral.
 const TEXT_REPLACEMENTS = [
@@ -470,9 +495,12 @@ async function main() {
     throw new Error(`Dashboard build has no index.html or index.csr.html: ${args.dashboardDist}`);
   }
 
+  const plugins = await discoverPlugins(args.ngXtend);
+  console.log(`Discovered plugins: ${plugins.map((plugin) => plugin.id).join(', ')}`);
+
   const hostSource = await findBuildDir(args.ngXtendDist, 'host');
   await copyTree(hostSource, path.join(webRoot, 'apps', 'host'));
-  for (const plugin of PLUGINS) {
+  for (const plugin of plugins) {
     const source = await findBuildDir(args.ngXtendDist, plugin.id);
     await copyTree(source, path.join(webRoot, 'apps', plugin.id));
   }
@@ -513,7 +541,7 @@ async function main() {
   const baseHrefTargets = [
     { file: path.join(webRoot, 'dashboard', 'index.html'), baseHref: '/', label: 'dashboard' },
     { file: path.join(webRoot, 'apps', 'host', 'index.html'), baseHref: '/apps/host/', label: 'host' },
-    ...PLUGINS.map((plugin) => ({
+    ...plugins.map((plugin) => ({
       file: path.join(webRoot, 'apps', plugin.id, 'index.html'),
       baseHref: `/apps/${plugin.id}/`,
       label: plugin.id
@@ -525,7 +553,7 @@ async function main() {
   const dashboardPkg = await readJson(path.join(args.repo, 'apps', 'dashboard', 'package.json'));
   const hostPkg = await readJson(path.join(args.ngXtend, 'apps', 'xt-host', 'package.json'));
   const pluginPackages = {};
-  for (const plugin of PLUGINS) {
+  for (const plugin of plugins) {
     pluginPackages[plugin.id] = await readJson(path.join(args.ngXtend, plugin.packagePath));
   }
   let projectServicesVersion = args.projectServicesVersion;
@@ -572,7 +600,7 @@ async function main() {
     components: {
       dashboard: { path: 'web/dashboard', version: dashboardPkg.version },
       host: { path: 'web/apps/host', version: (await fs.readFile(path.join(args.ngXtend, 'version.txt'), 'utf8')).trim() },
-      plugins: PLUGINS.map((plugin) => ({
+      plugins: plugins.map((plugin) => ({
         id: plugin.id,
         path: `web/apps/${plugin.id}`,
         version: pluginPackages[plugin.id].version
